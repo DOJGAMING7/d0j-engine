@@ -217,14 +217,40 @@ public final class HookInstrumentation extends Instrumentation {
         try { activity.finish(); } catch (Throwable ignored) { }
     }
 
-    /** A background-thread crash bypasses lifecycle containment; record it too. */
-    public static void recordUncaught(Context context, Thread thread, Throwable error) {
+    /**
+     * GMS Games v2 asks ShortcutManager for 8 Ball Pool shortcuts while this
+     * process runs under our UID. Android rejects the caller-package mismatch
+     * on the "initialize-shortcuts" helper thread. That thread is unrelated to
+     * rendering or gameplay, so after onResume it is safe to let only that
+     * thread die and keep the hosted game + HUD alive.
+     */
+    private static boolean isShortcutIdentityMismatch(Thread thread, Throwable error) {
+        if (thread == null || !"initialize-shortcuts".equals(thread.getName())) return false;
+        Throwable cursor = error;
+        while (cursor != null) {
+            if (cursor instanceof SecurityException) {
+                String message = cursor.getMessage();
+                if (message != null && message.contains("Calling package name mismatch")) return true;
+            }
+            cursor = cursor.getCause();
+        }
+        return false;
+    }
+
+    /** Returns false only for a known non-fatal helper-thread failure. */
+    public static boolean recordUncaught(Context context, Thread thread, Throwable error) {
         String name = thread == null ? "unknown" : thread.getName();
         VMCore core = VMCore.peek();
         Context report = context == null ? (core == null ? null : core.context()) : context;
+        if (isShortcutIdentityMismatch(thread, error)) {
+            saveHostingError(report, "nonfatal:shortcut-identity", error);
+            VMHosting.markStage(report, "NONFATAL_SHORTCUT_SKIPPED");
+            return false;
+        }
         VMHosting.markStage(report, "UNCAUGHT:" + name);
         saveHostingError(report, "uncaught:" + name, error);
         hostingFailed(report, null, "uncaught:" + name);
+        return true;
     }
 
     /** Persist once and tell the client process so it can fall back honestly. */

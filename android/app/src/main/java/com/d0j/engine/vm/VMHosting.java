@@ -35,9 +35,11 @@ public final class VMHosting {
         final Thread.UncaughtExceptionHandler previous = Thread.getDefaultUncaughtExceptionHandler();
         Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler() {
             @Override public void uncaughtException(Thread thread, Throwable error) {
+                boolean fatal = true;
                 try {
-                    HookInstrumentation.recordUncaught(app, thread, error);
+                    fatal = HookInstrumentation.recordUncaught(app, thread, error);
                 } catch (Throwable ignored) { }
+                if (!fatal) return;
                 if (previous != null) previous.uncaughtException(thread, error);
                 else Runtime.getRuntime().halt(1);
             }
