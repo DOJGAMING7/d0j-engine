@@ -121,6 +121,17 @@ public final class VMGameHost {
         }
         try {
             VMHosting.markStage(report, "ACTIVITY_SWAP_START");
+            // ContextThemeWrapper builds mTheme lazily from getResources(). If
+            // that happens after mResources is swapped, the theme belongs to
+            // the game's resource table and our AppTheme style ID (and every
+            // AppCompat attribute) is missing -> createSubDecor throws. Force
+            // creation now, while resources and base are still ours.
+            try {
+                activity.getTheme();
+                VMHosting.markStage(report, "THEME_APPCOMPAT_PREINIT");
+            } catch (Throwable e) {
+                VMHosting.markStage(report, "THEME_APPCOMPAT_PREINIT_FAIL:" + describe(e));
+            }
             // Keep the Activity's real ContextImpl as the delegation target so
             // window/system services still work; only game-facing values change.
             Context gameBase = wrap(prepared, activity.getBaseContext());
@@ -144,6 +155,13 @@ public final class VMGameHost {
             // our AppCompat attributes, so createSubDecor throws. The themed
             // inflater below is the only place the game theme is applied.
             VMHosting.markStage(report, "THEME_GAMECONTEXT_BASE_KEPT:" + themeId);
+            // LayoutInflater.from(activity) goes through mBase.getSystemService,
+            // not the mInflater field. Give GameContext the themed context so
+            // that path also resolves game drawables.
+            if (gameBase instanceof GameContext) {
+                ((GameContext) gameBase).setThemedContext(themedBase);
+                VMHosting.markStage(report, "THEME_INFLATER_CONTEXT_BOUND");
+            }
             try { installInflater(activity, themedBase); } catch (Throwable ignored) { }
             try { installPackageInfo(activity, prepared); } catch (Throwable ignored) { }
             installTheme(activity, prepared, report);
@@ -346,6 +364,9 @@ public final class VMGameHost {
         private final Resources resources;
         private Application application;
         private Resources.Theme theme;
+        private Context themedContext;
+
+        void setThemedContext(Context context) { this.themedContext = context; }
 
         GameContext(Context base, String packageName, ApplicationInfo info,
                     ClassLoader loader, Resources resources) {
@@ -370,7 +391,8 @@ public final class VMGameHost {
         @Override public Object getSystemService(String name) {
             Object service = super.getSystemService(name);
             if (Context.LAYOUT_INFLATER_SERVICE.equals(name) && service instanceof LayoutInflater) {
-                return ((LayoutInflater) service).cloneInContext(this);
+                Context target = themedContext == null ? this : themedContext;
+                return ((LayoutInflater) service).cloneInContext(target);
             }
             return service;
         }

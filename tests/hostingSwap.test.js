@@ -79,10 +79,12 @@ test('stage markers are appended and the resource table is verified', () => {
 test('the cached Activity inflater is rebound to the game context', () => {
   const host = read(vmDir + 'VMGameHost.java')
   assert.match(host, /getSystemService\(String name\)[\s\S]*LAYOUT_INFLATER_SERVICE/)
-  assert.match(host, /cloneInContext\(this\)/)
+  assert.match(host, /cloneInContext\(target\)/)
+  assert.match(host, /void setThemedContext\(Context context\)/)
   assert.match(host, /private static void installInflater\(Activity activity, Context gameBase\)/)
   assert.match(host, /setField\(activity, "mInflater", gameInflater\)/)
   assert.match(host, /installInflater\(activity, themedBase\)/)
+  assert.match(host, /THEME_INFLATER_CONTEXT_BOUND/)
 })
 
 test('a stale host panel is removed when hosting fails', () => {
