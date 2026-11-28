@@ -1,8 +1,8 @@
 {
-  "version": "2.3.9",
+  "version": "2.4.0",
   "date": "2026-11-28",
   "bundle": "ui-bundle.zip",
-  "sha256": "fef7fc11f020ad0bffdef301866b0cfcd2c8922ccb6c85e5079681003988aa10",
+  "sha256": "9eeae3e06acccf5f41085e759f4b039c31a1faf57a60acc438c6fa64aa7f7cb5",
   "notes": [
     "HOME MENU layout with supported games and 8BP redirect",
     "Bright green/black reference-matched mod menu",
