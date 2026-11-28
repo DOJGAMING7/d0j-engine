@@ -270,6 +270,8 @@ export default function TableDemo({ config, setConfig, state, bridge, onBack, on
         <button className="icon-btn" onClick={reset} aria-label="Reset table">↺</button>
       </header>
 
+      <div className="table-milestone">LOCAL PREVIEW · SIMULATED</div>
+
       <div className="table-readout">
         <span><small>TARGET</small><b>{prediction?.target?.id || '—'}</b></span>
         <span><small>POCKET</small><b>{prediction?.pocket?.id || '—'}</b></span>
@@ -302,7 +304,7 @@ export default function TableDemo({ config, setConfig, state, bridge, onBack, on
           </button>
           <button className="btn ghost" onClick={() => bridge.api.clearLines?.()}>CLEAR LINES</button>
         </div>
-        <p className="note">Simulated bridge. All cue and object-ball lines come from prediction-lines.js; real 8BP needs an in-game bridge.</p>
+        <p className="note">LOCAL PREVIEW · SIMULATED. All cue and object-ball lines come from the local prediction engine — no scripts, no live game hooks.</p>
       </div>
     </main>
   )

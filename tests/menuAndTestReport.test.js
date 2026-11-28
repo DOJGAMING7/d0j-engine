@@ -23,11 +23,9 @@ test('launch quick test runs after permissions and an active session are establi
   const app = read('src/App.jsx')
   const start = app.indexOf('const startSession =')
   const block = app.slice(start, start + 4000)
-  const discoveryAt = block.indexOf('native.discoverGame(pkg)')
   const sessionAt = block.indexOf('native.startSession(')
   const testAt = block.indexOf("runQuickTest('launch')")
-  assert.ok(discoveryAt > -1, 'session flow discovers the installed game')
-  assert.ok(sessionAt > discoveryAt, 'session starts only after discovery')
+  assert.ok(sessionAt > -1, 'local trainer session starts')
   assert.ok(testAt > sessionAt, 'launch test must not fail before the session is established')
 })
 

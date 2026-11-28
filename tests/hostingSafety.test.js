@@ -60,11 +60,11 @@ test('crash reports survive an immediate child-process death', () => {
   assert.ok(service.includes('notifyHostingFailed'))
 })
 
-test('the UI falls back externally and never claims a live hosted game', () => {
+test('the UI keeps the local trainer and never claims a live hosted game', () => {
   const app = read('src/App.jsx')
   assert.ok(app.includes("addListener('hostingFailed'"))
-  assert.ok(app.includes('native.launchGame(pkg)'))
-  assert.ok(app.includes('In-window hosting unavailable'))
+  assert.ok(!app.includes('native.launchGame('))
+  assert.ok(app.includes('local trainer continues'))
 
   const settings = read('src/screens/Settings.jsx')
   assert.ok(!settings.includes('on-device screen reading'))
@@ -72,15 +72,16 @@ test('the UI falls back externally and never claims a live hosted game', () => {
   assert.ok(settings.includes('Reset hosting retry'))
 })
 
-test('START SESSION attempts in-window hosting for the floating menu', () => {
+test('START TRAINER keeps the official game untouched', () => {
   const config = read('src/lib/config.js')
   assert.match(config, /inWindowHosting: true/)
 
   const app = read('src/App.jsx')
-  assert.match(app, /config\.inWindowHosting !== false/)
-  assert.match(app, /native\.vmLaunch\(pkg/)
-  assert.match(app, /native\.launchGame\(pkg\)/)
-  assert.match(app, /in-window hosting unavailable/)
+  assert.match(app, /com\.d0j\.engine\.trainer/)
+  assert.match(app, /native\.startSession\(\{ packageName: pkg, launchGame: false \}\)/)
+  assert.ok(!app.includes('native.vmLaunch('))
+  assert.ok(!app.includes('native.launchGame('))
+  assert.match(app, /LOCAL PREVIEW · SIMULATED/)
 
   const home = read('src/screens/Home.jsx')
   assert.match(home, /floating mod menu/)

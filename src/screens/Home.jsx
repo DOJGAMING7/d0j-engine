@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react'
 import ModMenu from '../components/ModMenu.jsx'
 import SnakeLogo, { SnakeMark } from '../components/SnakeLogo.jsx'
 import Icon from '../components/Icons.jsx'
-import { GAME_PACKAGES, TARGET_BUILD } from '../lib/config.js'
+import { TARGET_BUILD } from '../lib/config.js'
 
 export default function Home({
   config,
@@ -73,9 +73,9 @@ export default function Home({
         <div className="sg-hero-copy">
           <span className="sg-hero-kicker">LOCAL SESSION CLIENT</span>
           <SnakeLogo className="sg-hero-logo" />
-          <p>Tries in-window 8 Ball Pool with a floating mod menu · honest external fallback</p>
-          <button className="sg-hero-btn" onClick={() => onStartSession(GAME_PACKAGES.eightBallPool)}>
-            <Icon name="play" size={16} /> START SESSION
+          <p>Local table trainer with a floating mod menu · no official game launch</p>
+          <button className="sg-hero-btn" onClick={() => onStartSession()}>
+            <Icon name="play" size={16} /> START TRAINER
           </button>
           <span className="sg-hero-note">LOCAL PREVIEW · SIMULATED</span>
         </div>
@@ -87,9 +87,9 @@ export default function Home({
       </section>
 
       <section className="sg-quick">
-        <button className="sg-quick-card" onClick={() => onStartSession(GAME_PACKAGES.eightBallPool)}>
-          <b>8 BALL POOL</b>
-          <small>{TARGET_BUILD} · installed Play Store build</small>
+        <button className="sg-quick-card" onClick={onOpenTable}>
+          <b>LOCAL TRAINER</b>
+          <small>SIMULATED · no live game hooks</small>
         </button>
         <button className="sg-quick-card" onClick={onRunQuickTest}>
           <b>QUICK TEST</b>
@@ -134,7 +134,7 @@ export default function Home({
           runningLineScript={runningLineScript}
           onClose={() => setMenuOpen(false)}
           onPlay={onPlay}
-          onStartSession={() => onStartSession(GAME_PACKAGES.eightBallPool)}
+          onStartSession={() => onStartSession()}
           onRunScript={onRunScript}
           onStop={onStop}
           onOpenTable={() => { setMenuOpen(false); onOpenTable() }}

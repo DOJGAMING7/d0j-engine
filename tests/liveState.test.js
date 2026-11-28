@@ -127,7 +127,7 @@ test('state operations are reachable from JS, settings and the floating menu', (
   assert.ok(provider.includes('"probeDiff"'))
   assert.ok(settings.includes('RUN LINES FROM STATE'))
   assert.ok(settings.includes('Live State Probe'))
-  assert.ok(app.includes('mapSnapshotToTable(res)'))
+  assert.ok(app.includes('const runLiveLines = async () => runLineTest()'), 'live line action uses local planning only')
   assert.ok(app.includes("command === 'runLiveLines'"))
   assert.ok(hud.includes('RUN LINES FROM STATE'))
 })

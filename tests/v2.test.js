@@ -59,10 +59,10 @@ test('mod menu keeps core cheats and clean session labels', () => {
   assert.ok(!source.includes('Purchase guard'), 'purchase guard UI should be removed')
 })
 
-test('home screen is clean and starts the installed 8BP session', () => {
+test('home screen is clean and starts the local trainer', () => {
   const source = read('src/screens/Home.jsx') + read('src/lib/config.js')
   const logo = read('src/components/SnakeLogo.jsx')
-  for (const label of ['START SESSION', '8 BALL POOL', 'MOD MENU', 'QUICK TEST',
+  for (const label of ['START TRAINER', 'LOCAL TRAINER', 'MOD MENU', 'QUICK TEST',
     'SnakeLogo', 'LOCAL PREVIEW · SIMULATED']) {
     assert.ok(source.includes(label), `missing home label: ${label}`)
   }
@@ -70,7 +70,7 @@ test('home screen is clean and starts the installed 8BP session', () => {
   for (const removed of ['Buy Now', 'Get Subscription', 'Purchase guard', 'Support chat', 'User ID', 'Balance']) {
     assert.ok(!source.includes(removed), `home must not show ${removed}`)
   }
-  assert.ok(source.includes('onStartSession(GAME_PACKAGES.eightBallPool)'))
+  assert.ok(source.includes('onStartSession()'))
   assert.ok(source.includes("eightBallPool: 'com.miniclip.eightballpool'"))
 })
 
@@ -102,7 +102,7 @@ test('all-line prediction is wired into the client and in-window menu', () => {
 
   assert.ok(app.includes("command === 'runLineTest'"), 'line command is not handled')
   assert.ok(app.includes('onRunLineScript={runLineTest}'), 'table screen cannot run the script')
-  assert.ok(app.includes("if (!overlayMode && report?.ok) setTab('table')"), 'client does not open the table after the script')
+  assert.ok(app.includes("if (!overlayMode) setTab('table')"), 'client opens the local table after planning')
   assert.ok(app.includes('native.requestNotificationPermission()'), 'session start does not request notification permission')
   assert.ok(table.includes('state.lines'), 'table screen does not render stored lines')
   assert.ok(table.includes('RUN ALL LINES'), 'table screen has no all-line action')
@@ -150,11 +150,11 @@ test('D0JNative is registered before the Capacitor bridge is created', () => {
   assert.ok(plugin.includes('if (options == null) options = call.getData();'))
 })
 
-test('release version is bumped to 2.4.1', () => {
+test('release version is bumped to 2.5.0', () => {
   const pkg = JSON.parse(read('package.json'))
-  assert.equal(pkg.version, '2.4.1')
+  assert.equal(pkg.version, '2.5.0')
 
   const gradle = read('android/app/build.gradle')
-  assert.ok(gradle.includes('versionCode 32'))
-  assert.ok(gradle.includes('versionName "2.4.1"'))
+  assert.ok(gradle.includes('versionCode 33'))
+  assert.ok(gradle.includes('versionName "2.5.0"'))
 })

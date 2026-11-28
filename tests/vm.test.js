@@ -118,7 +118,7 @@ test('one-tap APK update downloads from GitHub and relaunches after install', ()
   assert.ok(settings.includes('Download + Install + Restart'))
   assert.ok(settings.includes('installApkFromUrl(target)'))
   assert.ok(settings.includes('api.github.com/repos/DOJGAMING7/d0j-engine/releases'))
-  assert.ok(home.includes('onStartSession(GAME_PACKAGES.eightBallPool)'))
+  assert.ok(home.includes('onStartSession()'))
 })
 
 test('no screen projection or system overlay: in-window HUD only', () => {
@@ -148,8 +148,8 @@ test('no screen projection or system overlay: in-window HUD only', () => {
   assert.ok(hud.includes('decor.addView(container)'), 'HUD is a child view of the hosted Activity')
   assert.ok(hud.includes('ACTION_LINES'), 'lines cross processes via a local app-only broadcast')
   assert.ok(app.includes('native.startSession({ packageName: pkg, launchGame: false })'))
-  assert.ok(app.includes('native.vmLaunch(pkg'))
-  assert.ok(app.includes('await native.launchGame(pkg)'), 'honest external-launch fallback')
+  assert.ok(app.includes('com.d0j.engine.trainer'), 'default flow is the local trainer')
+  assert.ok(!app.includes('native.launchGame('), 'official game is never launched')
 })
 
 test('hosted game network permission is declared without overlay access', () => {
@@ -181,8 +181,8 @@ test('installed Play Store 8BP is discovered and registered read-only', () => {
   assert.ok(plugin.includes('public void vmRegisterInstalled(PluginCall call)'))
   assert.ok(nativeJs.includes('discoverGame: packageName'))
   assert.ok(nativeJs.includes('vmRegisterInstalled: packageName'))
-  assert.ok(app.includes('const discovery = await native.discoverGame(pkg)'))
-  assert.ok(app.includes('await native.vmRegisterInstalled(pkg)'))
+  assert.ok(!app.includes('vmRegisterInstalled('), 'default UI never registers or hosts the official game')
+  assert.ok(!app.includes('discoverGame('))
 })
 
 test('crash diagnostics are saved locally and exposed in settings', () => {

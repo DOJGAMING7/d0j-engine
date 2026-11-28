@@ -99,7 +99,7 @@ test('a stale host panel is removed when hosting fails', () => {
 
 test('status never claims a confirmed in-window host before proof', () => {
   const app = read('src/App.jsx')
-  assert.ok(app.includes('In-window hosting requested for'))
+  assert.ok(app.includes('In-window hosting unavailable ·'))
   assert.ok(!app.includes('in-window controls active'))
 })
 

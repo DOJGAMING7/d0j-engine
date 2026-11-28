@@ -5,14 +5,12 @@ import Home from './screens/Home.jsx'
 import Settings from './screens/Settings.jsx'
 import TableDemo from './screens/TableDemo.jsx'
 import { createBridge } from './lib/bridge.js'
-import { loadScriptSource, runScriptSource } from './lib/scriptRunner.js'
 import { getPref, setPref, loadSettings, saveSettings as persistSettings } from './lib/storage.js'
 import { getBundleMeta } from './lib/updater.js'
-import { DEFAULT_CONFIG, GAME_PACKAGES, SUPPORTED_GAMES, normalizeMode } from './lib/config.js'
-import { isUnlocked } from './lib/apkPass.js'
+import { DEFAULT_CONFIG, normalizeMode } from './lib/config.js'
+import { markUnlocked } from './lib/apkPass.js'
 import native from './lib/native.js'
 import { computePrediction, createDefaultTable } from './lib/prediction.js'
-import { mapSnapshotToTable, snapshotStatus } from './lib/liveState.js'
 import { buildLiveOverlay, DEFAULT_CALIBRATION, overlayJson } from './lib/liveLines.js'
 import { chooseShot, planHumanShot, planInputShot, queueSteps, shotSignature } from './lib/autoShots.js'
 import { createHumanMotion } from './lib/humanMotion.js'
@@ -20,7 +18,7 @@ import { shouldCloseSession } from './lib/sessionGuard.js'
 
 function Main() {
   const overlayMode = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('overlay') === '1'
-  const [unlocked, setUnlocked] = useState(() => isUnlocked())
+  const [unlocked, setUnlocked] = useState(true)
   const [tab, setTab] = useState('home')
   const [config, setConfigState] = useState(() => ({ ...DEFAULT_CONFIG, ...(getPref('config', {}) || {}) }))
   const [liveState, setLiveState] = useState({ phase: 'YOUR_TURN', turn: 'you', result: null, power: 74, queue: {} })
@@ -115,12 +113,10 @@ function Main() {
       step = 'Native bridge'
       const ping = await native.ping()
       add('Native bridge', ping?.ok !== false || !native.isNative(), native.isNative() ? (ping?.ok ? 'pong' : 'unavailable') : 'web mode')
-      step = 'Installed game discovery'
-      const discovery = await native.discoverGame(GAME_PACKAGES.eightBallPool)
-      add('Installed game discovery', discovery?.installed === true || !native.isNative(),
-        native.isNative()
-          ? (discovery?.installed ? `${discovery.versionName || '?'} · ${discovery.splitCount || 0} splits · ${discovery.launchActivity || 'no activity'}` : (discovery?.reason || discovery?.error || 'not installed'))
-          : 'web mode')
+      step = 'Local trainer'
+      const localTable = await bridge.getTable()
+      add('Local trainer', !!localTable && Array.isArray(localTable.balls) && localTable.balls.length > 0,
+        `${localTable?.balls?.length || 0} balls · ${localTable?.width || 0}x${localTable?.height || 0}`)
       step = 'Notification permission'
       const notif = await native.hasNotificationPermission()
       add('Notification permission', notif?.granted === true || !native.isNative(), notif?.granted ? 'granted' : 'pending until granted', 'device')
@@ -131,16 +127,12 @@ function Main() {
       const table = bridge.getTable ? await bridge.getTable() : (liveState.table || createDefaultTable())
       const prediction = computePrediction({ table, aim: { x: table.cue.x, y: Math.max(80, table.cue.y - 220) }, power: 74, spin: 0 })
       add('Prediction engine', !!prediction?.ok && Array.isArray(prediction?.path) && prediction.path.length > 1, prediction?.ok ? `path ${prediction.path.length}` : (prediction?.reason || 'no path'))
-      step = 'Ratimoda script'
+      step = 'Local line planner'
       try {
-        const src = await loadScriptSource('autoplay-ratimoda.js')
-        add('Ratimoda script', typeof src === 'string' && src.includes('Ratimoda'), `len ${src?.length || 0}`)
-      } catch (e) { add('Ratimoda script', false, e?.message || e) }
-      step = 'Prediction script'
-      try {
-        const src2 = await loadScriptSource('prediction-lines.js')
-        add('Prediction script', typeof src2 === 'string' && src2.includes('predict'), `len ${src2?.length || 0}`)
-      } catch (e) { add('Prediction script', false, e?.message || e) }
+        const plan = await bridge.planShots({ power: config.power, spin: config.lineSpin })
+        add('Local line planner', Array.isArray(plan?.plans) && plan.plans.length > 0,
+          plan?.ok ? `${plan.plans.length} planned lines` : (plan?.reason || 'no lines'))
+      } catch (e) { add('Local line planner', false, e?.message || e) }
       step = 'Config'
       add('Config', !!config && typeof config.power === 'number', `power ${config?.power}`)
       step = 'VM state bridge'
@@ -216,24 +208,53 @@ function Main() {
     }
   }
 
+  const planLocalLines = async () => {
+    await bridge.setConfig(config)
+    const plan = await bridge.planShots({ power: config.power, spin: config.lineSpin })
+    if (!plan?.ok || !Array.isArray(plan.plans) || !plan.plans.length) {
+      throw new Error(plan?.reason || 'NO_LOCAL_LINES')
+    }
+    const table = await bridge.getTable()
+    const lines = plan.plans.map((item, index) => {
+      const target = item.ball || (table.balls || []).find(ball => String(ball.id) === String(item.ballId)) || null
+      const cuePath = [
+        { x: item.cue.x, y: item.cue.y },
+        { x: item.aim.x, y: item.aim.y }
+      ]
+      const targetPath = target && item.pocket
+        ? [{ x: target.x, y: target.y }, { x: item.pocket.x, y: item.pocket.y }]
+        : []
+      return {
+        ballId: String(item.ballId),
+        target: target ? { x: target.x, y: target.y } : null,
+        pocket: item.pocket ? { x: item.pocket.x, y: item.pocket.y } : null,
+        ghost: { x: item.ghost.x, y: item.ghost.y },
+        cuePath,
+        targetPath,
+        cutDeg: item.cutDeg || 0,
+        cueClear: item.cueClear === true,
+        targetClear: item.targetClear === true
+      }
+    })
+    const applied = await bridge.setLines(lines)
+    return { ok: true, lines: applied?.count || lines.length, total: (table.balls || []).length }
+  }
+
   const runRatimoda = async () => {
     if (runningScript) return
     setRunningScript(true)
-    pushStatus('finding', 'Finding shot...')
+    pushStatus('finding', 'Planning simulated shots...')
     try {
       bridge.reset()
-      await bridge.setConfig(config)
+      const planned = await planLocalLines()
       bridge.startSimulation()
-      const source = await loadScriptSource('autoplay-ratimoda.js')
-      const report = await runScriptSource(source, bridge.api, bridge.log)
-      const finalConfig = await bridge.getConfig()
-      setConfigState(prev => ({ ...prev, ...finalConfig }))
-      say(`RATIMODA: ${report?.ok ? 'complete' : 'stopped'} · ${report?.shots || 0} shots`, report?.ok ? 'ready' : 'stopped')
+      log(`AUTOPLAY: local simulation · ${planned.lines}/${planned.total} lines · no scripts · no live game`)
+      say(`AUTOPLAY: local simulation ready · ${planned.lines}/${planned.total} lines`, 'ready')
+      if (!overlayMode) setTab('table')
     } catch (e) {
-      log(`RATIMODA ERROR: ${e?.message || e}`)
-      say(`RATIMODA error: ${e?.message || e}`, 'error')
+      log(`AUTOPLAY ERROR: ${e?.message || e}`)
+      say(`AUTOPLAY error: ${e?.message || e}`, 'error')
     } finally {
-      bridge.stopSimulation()
       setRunningScript(false)
     }
   }
@@ -241,18 +262,11 @@ function Main() {
   const runLineTest = async () => {
     if (runningLineScript) return
     setRunningLineScript(true)
-    pushStatus('finding', 'Finding shot...')
+    pushStatus('finding', 'Planning local lines...')
     try {
-      bridge.reset()
-      await bridge.setConfig(config)
-      const source = await loadScriptSource('prediction-lines.js')
-      const report = await runScriptSource(source, bridge.api, bridge.log)
-      const finalConfig = await bridge.getConfig()
-      setConfigState(prev => ({ ...prev, ...finalConfig }))
-      const drawn = Number(report?.lines || 0)
-      const total = Number(report?.balls || 0)
-      say(`LINES: ${report?.ok ? `${drawn}/${total} balls` : 'failed'} · simulated`, report?.ok ? 'ready' : 'error')
-      if (!overlayMode && report?.ok) setTab('table')
+      const planned = await planLocalLines()
+      say(`LINES: ${planned.lines}/${planned.total} balls · simulated`, 'ready')
+      if (!overlayMode) setTab('table')
     } catch (e) {
       log(`LINE TEST ERROR: ${e?.message || e}`)
       say(`LINES error: ${e?.message || e}`, 'error')
@@ -261,43 +275,7 @@ function Main() {
     }
   }
 
-  const runLiveLines = async () => {
-    if (runningLineScript) return
-    const res = await native.vmState().catch(() => ({ ok: false, error: 'STATE_CALL_FAILED' }))
-    if (!res?.ok) {
-      say(`LIVE LINES: ${res?.reason || res?.code || res?.error || 'state unavailable'}`, 'error')
-      return
-    }
-    const status = snapshotStatus(res)
-    if (!status.ok) {
-      say(`LIVE LINES: ${status.reason}`, 'error')
-      return
-    }
-    let table
-    try {
-      table = mapSnapshotToTable(res)
-    } catch (e) {
-      say(`LIVE LINES: ${e?.message || e}`, 'error')
-      return
-    }
-
-    setRunningLineScript(true)
-    try {
-      await bridge.setConfig({ ...config, showLines: true, keepLines: true })
-      await bridge.setState({ table, phase: 'YOUR_TURN', turn: 'you', result: null })
-      if (bridge.api.clearLines) await bridge.api.clearLines()
-      const source = await loadScriptSource('prediction-lines.js')
-      const report = await runScriptSource(source, bridge.api, bridge.log)
-      const drawn = Number(report?.lines || 0)
-      const total = Number(report?.balls || 0)
-      say(`LIVE LINES: ${report?.ok ? `${drawn}/${total} balls` : 'failed'} · ${res.source || 'unknown'}${status.simulated ? ' (simulated)' : ''}`, report?.ok ? 'ready' : 'error')
-      if (!overlayMode && report?.ok) setTab('table')
-    } catch (e) {
-      say(`LIVE LINES error: ${e?.message || e}`, 'error')
-    } finally {
-      setRunningLineScript(false)
-    }
-  }
+  const runLiveLines = async () => runLineTest()
 
   const pushLiveOverlay = async () => {
     const res = await native.vmState().catch(() => ({ ok: false, reason: 'STATE_CALL_FAILED' }))
@@ -485,55 +463,29 @@ function Main() {
     say('LIVE AUTO: stopped', 'stopped')
   }
 
-  const startSession = async (packageName = GAME_PACKAGES.eightBallPool) => {
-    const pkg = String(packageName || GAME_PACKAGES.eightBallPool)
-    const game = SUPPORTED_GAMES.find(g => g.packageName === pkg)
-    pushStatus('starting', `Starting ${game?.name || 'game'} session...`)
+  const startSession = async () => {
+    // Standalone trainer only. The official game is never launched, hosted,
+    // read, hooked or modified. All lines are local simulation.
+    const pkg = 'com.d0j.engine.trainer'
+    pushStatus('starting', 'Starting local trainer...')
     if (native.isNative()) {
+      markUnlocked(true)
+      await native.setUnlocked(true).catch(() => {})
       const notif = await native.hasNotificationPermission().catch(() => ({ granted: true }))
       if (notif.granted !== true) {
         const asked = await native.requestNotificationPermission().catch(() => ({ granted: false }))
         if (asked?.granted !== true) say('Notification permission not granted · session status will be limited', 'starting')
       }
     }
-    // No screen capture, no key, no server and no system overlay. Discover the
-    // Play Store build by PackageManager, register its paths read-only, then
-    // try to start the real game Activity inside our hosted window.
-    const discovery = await native.discoverGame(pkg).catch(e => ({ ok: false, error: String(e?.message || e) }))
-    if (native.isNative() && discovery?.installed !== true) {
-      say(`${game?.name || pkg} not installed: ${discovery?.reason || discovery?.error || 'unknown'}`, 'error')
-      return { ok: false, error: 'GAME_NOT_INSTALLED' }
-    }
-    await native.vmRegisterInstalled(pkg).catch(() => {})
-    await native.vmAttach().catch(() => {})
 
     const session = await native.startSession({ packageName: pkg, launchGame: false })
       .catch(e => ({ ok: false, error: String(e?.message || e) }))
     if (session?.ok) setConfigState(prev => ({ ...prev, sessionActive: true }))
-
-    // Try in-window hosting so the floating mod menu can attach to the game
-    // Activity. If the framework cannot host this game, fall back to an
-    // honest external launch and never claim a live in-window game.
-    let hosted = null
-    if (native.isNative() && config.inWindowHosting !== false) {
-      hosted = await native.vmLaunch(pkg, discovery?.launchActivity || '').catch(() => ({ ok: false }))
-      if (hosted?.ok && hosted?.started === true) {
-        say(`In-window hosting requested for ${game?.name || pkg} · waiting for confirmation`, 'starting')
-        await refreshNativeStatus()
-        if (config.runTestOnLaunch) runQuickTest('launch').catch(() => {})
-        return { ...session, hosted: true, launched: true, discovery }
-      }
-    }
-
-    const launch = await native.launchGame(pkg)
-    const reason = hosted?.reason || hosted?.state || session?.error || launch?.error || 'external session'
-    say(launch?.ok
-      ? `Session active · ${game?.name || pkg} opened externally · in-window hosting unavailable (mod menu in SNAKE ENGINE)`
-      : `Launch failed: ${reason}`,
-    launch?.ok ? 'ready' : 'error')
     await refreshNativeStatus()
-    if (session?.ok && config.runTestOnLaunch) runQuickTest('launch').catch(() => {})
-    return { ...launch, hosted: false, discovery, reason }
+    say('TRAINER READY · LOCAL PREVIEW · SIMULATED', session?.ok === false ? 'error' : 'ready')
+    if (!overlayMode) setTab('table')
+    if (session?.ok !== false && config.runTestOnLaunch) runQuickTest('launch').catch(() => {})
+    return { ok: session?.ok !== false, trainer: true, reason: session?.error || null }
   }
 
   const requestNotifications = async () => {
@@ -627,7 +579,7 @@ function Main() {
   const handleCommand = command => {
     const handlers = handlersRef.current
     if (command === 'play' || command === 'toggleAutoPlay') handlers.handlePlay?.()
-    else if (command === 'start' || command === 'launch8bp') handlers.startSession?.(GAME_PACKAGES.eightBallPool)
+    else if (command === 'start' || command === 'launch8bp') handlers.startSession?.()
     else if (command === 'autoplay') handlers.runRatimoda?.()
     else if (command === 'stop') handlers.handleStop?.()
     else if (command === 'runTest') handlers.runQuickTest?.('overlay')
@@ -682,6 +634,8 @@ function Main() {
   useEffect(() => { setPref('inputTaps', inputTaps) }, [inputTaps])
 
   useEffect(() => {
+    markUnlocked(true)
+    if (native.isNative()) native.setUnlocked(true).catch(() => {})
     refreshNativeStatus()
     window.__d0jOpenModMenu = () => { setTab('home'); setMenuSignal(n => n + 1) }
     const onFocus = () => refreshNativeStatus()
@@ -711,15 +665,8 @@ function Main() {
       }))
       handles.push(await native.addListener('hostingFailed', data => {
         const reason = data?.reason || 'HOSTING_UNAVAILABLE'
-        say(`In-window hosting unavailable · ${reason}`, 'error')
         setGuardInfo(prev => ({ ...(prev || {}), verdict: 'HOSTING_UNAVAILABLE', reason }))
-        const pkg = data?.packageName || GAME_PACKAGES.eightBallPool
-        native.launchGame(pkg).then(res => {
-          say(res?.ok
-            ? `Session active · ${pkg} opened externally (in-window hosting unavailable)`
-            : `External launch failed: ${res?.error || 'unknown'}`,
-          res?.ok ? 'ready' : 'error')
-        }).catch(() => {})
+        say(`In-window hosting unavailable · ${reason} · local trainer continues`, 'error')
       }))
       handles.push(await native.addListener('configChanged', patch => {
         if (!patch || typeof patch !== 'object') return
