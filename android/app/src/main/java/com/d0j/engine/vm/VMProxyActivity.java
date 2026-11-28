@@ -30,7 +30,9 @@ public class VMProxyActivity extends Activity {
     public static void finishAll() {
         for (WeakReference<VMProxyActivity> ref : LIVE) {
             VMProxyActivity activity = ref.get();
-            if (activity != null) activity.finish();
+            if (activity != null) {
+                try { activity.finish(); } catch (Throwable ignored) { }
+            }
         }
         LIVE.clear();
     }
@@ -44,6 +46,7 @@ public class VMProxyActivity extends Activity {
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         VMLifecycleMonitor.install(this, processIndex());
+        VMHosting.installCrashRecorder(this);
         if (VMHosting.isDisabled(this)) {
             TextView view = new TextView(this);
             view.setText("In-window hosting unavailable\nOpening game externally");
@@ -62,11 +65,14 @@ public class VMProxyActivity extends Activity {
         String act = incoming == null ? null : incoming.getStringExtra("vmActivity");
         if (pkg == null) pkg = "";
         if (act == null) act = "";
-        D0JGameHud.attach(this, pkg);
 
         boolean substitute = incoming != null && incoming.getBooleanExtra("vmSubstitute", false);
         String detail = "D0J VM host · :p" + processIndex() + "\n" + pkg;
         if (!substitute && !pkg.isEmpty() && !act.isEmpty()) {
+            // The HUD belongs to the game Activity, never to this dark status
+            // panel. Attaching it here leaves a menu over a black screen when
+            // the game dies after onCreate.
+            VMHosting.markStage(this, "PROXY_SUBSTITUTION_REQUESTED");
             try {
                 // The hook must be installed in this process too: the game
                 // Activity is created here, not in the client's main process.
@@ -80,6 +86,7 @@ public class VMProxyActivity extends Activity {
                         .putExtra("vmSubstitute", true)
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                 startActivity(real);
+                VMHosting.markStage(this, "PROXY_SUBSTITUTION_STARTED");
                 detail = prepared
                         ? "Hosting " + pkg + "\nAttempting real game Activity inside this window"
                         : "Host registry unavailable for " + pkg + "\nNo game Activity was substituted";

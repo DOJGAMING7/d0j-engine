@@ -119,3 +119,33 @@ test('prepared game context is installed on the Activity before onCreate', () =>
   assert.match(host, /installPackageInfo\(activity, prepared\)/)
   assert.match(host, /ACTIVITY_CONTEXT_SWAPPED/)
 })
+
+test('the floating HUD belongs to the game window, not the dark proxy panel', () => {
+  const proxy = read(vmDir + 'VMProxyActivity.java')
+  const hook = read(vmDir + 'HookInstrumentation.java')
+
+  assert.ok(!proxy.includes('D0JGameHud.attach(this, pkg)'), 'proxy never owns the menu')
+  assert.match(proxy, /PROXY_SUBSTITUTION_REQUESTED/)
+  assert.match(proxy, /PROXY_SUBSTITUTION_STARTED/)
+  assert.match(hook, /if \(gameHost && intent\.getStringExtra\("vmPackage"\) != null\)/)
+  assert.match(hook, /D0JGameHud\.attach\(activity, intent\.getStringExtra\("vmPackage"\)\)/)
+  assert.match(hook, /GAME_HUD_ATTACHED/)
+  assert.match(hook, /VMProxyActivity\.finishAll\(\)/)
+  assert.match(hook, /PROXY_PANEL_CLEARED/)
+})
+
+test('post-create lifecycle and background crashes are staged before the next failure', () => {
+  const hook = read(vmDir + 'HookInstrumentation.java')
+  const hosting = read(vmDir + 'VMHosting.java')
+
+  assert.match(hook, /GAME_ONCREATE_OK/)
+  assert.match(hook, /GAME_LIFECYCLE_OK:onPostCreate/)
+  assert.match(hook, /GAME_LIFECYCLE_OK:onResume/)
+  assert.match(hook, /GAME_LIFECYCLE_FAIL:/)
+  assert.match(hook, /public static void recordUncaught\(Context context, Thread thread, Throwable error\)/)
+  assert.match(hook, /UNCAUGHT:/)
+  assert.match(hosting, /installCrashRecorder\(Context context\)/)
+  assert.match(hosting, /Thread\.setDefaultUncaughtExceptionHandler/)
+  assert.match(hosting, /HookInstrumentation\.recordUncaught\(app, thread, error\)/)
+  assert.match(hosting, /previous\.uncaughtException\(thread, error\)/)
+})

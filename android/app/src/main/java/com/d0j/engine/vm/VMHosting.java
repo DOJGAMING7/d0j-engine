@@ -5,6 +5,8 @@ import android.content.Context;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
+import java.io.PrintWriter;
+import java.io.StringWriter;
 
 /**
  * Cross-process state for in-window hosting. Stored as files in app-private
@@ -17,7 +19,30 @@ public final class VMHosting {
     private static final int MAX_BYTES = 8192;
     private static final int ERROR_MAX_BYTES = 24576;
 
+    private static boolean crashRecorderInstalled = false;
+
     private VMHosting() { }
+
+    /**
+     * Hosted game code can crash on a background thread (Cronet, native init),
+     * bypassing Instrumentation containment. Record the original stack before
+     * Android's default handler kills the process, then let it kill as usual.
+     */
+    public static synchronized void installCrashRecorder(Context context) {
+        if (crashRecorderInstalled) return;
+        crashRecorderInstalled = true;
+        final Context app = context == null ? null : context.getApplicationContext();
+        final Thread.UncaughtExceptionHandler previous = Thread.getDefaultUncaughtExceptionHandler();
+        Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler() {
+            @Override public void uncaughtException(Thread thread, Throwable error) {
+                try {
+                    HookInstrumentation.recordUncaught(app, thread, error);
+                } catch (Throwable ignored) { }
+                if (previous != null) previous.uncaughtException(thread, error);
+                else Runtime.getRuntime().halt(1);
+            }
+        });
+    }
 
     public static boolean isDisabled(Context context) {
         return file(context, DISABLED_FILE).isFile();

@@ -87,13 +87,14 @@ public final class HookInstrumentation extends Instrumentation {
     @Override public void callActivityOnCreate(Activity activity, Bundle icicle) {
         Intent intent = activity == null ? null : activity.getIntent();
         boolean gameHost = intent != null && intent.getBooleanExtra("vmSubstitute", false);
+        VMCore core = VMCore.peek();
+        Context report = core == null ? null : core.context();
         // attach() has run by now, so mBase is safe to replace. Never do this
         // in newActivity(): attachBaseContext() would throw "Base context already set".
         if (gameHost && activity != null) {
             String pkg = intent.getStringExtra("vmPackage");
-            VMCore core = VMCore.peek();
             if (!VMGameHost.apply(activity, pkg)) {
-                hostingFailed(core == null ? null : core.context(), pkg, "ACTIVITY_SWAP_FAILED");
+                hostingFailed(report, pkg, "ACTIVITY_SWAP_FAILED");
                 try { activity.finish(); } catch (Throwable ignored) { }
                 return;
             }
@@ -102,9 +103,10 @@ public final class HookInstrumentation extends Instrumentation {
         try {
             super.callActivityOnCreate(activity, icicle);
             created = true;
+            if (gameHost) VMHosting.markStage(report, "GAME_ONCREATE_OK");
         } catch (Throwable e) {
-            VMCore core = VMCore.peek();
-            Context context = core == null ? (activity == null ? null : activity.getApplicationContext()) : core.context();
+            Context context = report == null
+                    ? (activity == null ? null : activity.getApplicationContext()) : report;
             String pkg = intent == null ? null : intent.getStringExtra("vmPackage");
             Log.e(TAG, "Hosted activity onCreate failed: " + e, e);
             saveHostingError(context, "callActivityOnCreate", e);
@@ -121,50 +123,77 @@ public final class HookInstrumentation extends Instrumentation {
             int process = intent == null ? 0 : intent.getIntExtra("processIndex", 0);
             VMLifecycleMonitor.install(activity, process);
             VMActivityInputInjector.bind(activity);
-            if (intent != null && intent.getStringExtra("vmPackage") != null) {
+            if (gameHost && intent.getStringExtra("vmPackage") != null) {
                 D0JGameHud.attach(activity, intent.getStringExtra("vmPackage"));
+                VMHosting.markStage(report, "GAME_HUD_ATTACHED");
+                // The dark proxy panel must not sit behind the game surface.
+                VMProxyActivity.finishAll();
+                VMHosting.markStage(report, "PROXY_PANEL_CLEARED");
             }
         } catch (Throwable e) {
             Log.e(TAG, "Hosted HUD attach failed: " + e, e);
+            VMHosting.markStage(report, "GAME_HUD_ATTACH_FAIL:" + e);
         }
     }
 
     /* The game can fail after onCreate as well. Contain those failures too so a
-       half-initialised hosted Activity never kills the app process. */
+       half-initialised hosted Activity never kills the app process. Each
+       marker names the last lifecycle step that completed successfully. */
+    private static void markGameStage(Activity activity, String stage) {
+        Intent intent = activity == null ? null : activity.getIntent();
+        if (intent == null || !intent.getBooleanExtra("vmSubstitute", false)) return;
+        VMCore core = VMCore.peek();
+        VMHosting.markStage(core == null ? null : core.context(), stage);
+    }
+
     @Override public void callActivityOnPostCreate(Activity activity, Bundle icicle) {
-        try { super.callActivityOnPostCreate(activity, icicle); }
-        catch (Throwable e) { hostedLifecycleFailed(activity, e, "onPostCreate"); }
+        try {
+            super.callActivityOnPostCreate(activity, icicle);
+            markGameStage(activity, "GAME_LIFECYCLE_OK:onPostCreate");
+        } catch (Throwable e) { hostedLifecycleFailed(activity, e, "onPostCreate"); }
     }
 
     @Override public void callActivityOnStart(Activity activity) {
-        try { super.callActivityOnStart(activity); }
-        catch (Throwable e) { hostedLifecycleFailed(activity, e, "onStart"); }
+        try {
+            super.callActivityOnStart(activity);
+            markGameStage(activity, "GAME_LIFECYCLE_OK:onStart");
+        } catch (Throwable e) { hostedLifecycleFailed(activity, e, "onStart"); }
     }
 
     @Override public void callActivityOnResume(Activity activity) {
-        try { super.callActivityOnResume(activity); }
-        catch (Throwable e) { hostedLifecycleFailed(activity, e, "onResume"); }
+        try {
+            super.callActivityOnResume(activity);
+            markGameStage(activity, "GAME_LIFECYCLE_OK:onResume");
+        } catch (Throwable e) { hostedLifecycleFailed(activity, e, "onResume"); }
     }
 
     @Override public void callActivityOnPause(Activity activity) {
-        try { super.callActivityOnPause(activity); }
-        catch (Throwable e) { hostedLifecycleFailed(activity, e, "onPause"); }
+        try {
+            super.callActivityOnPause(activity);
+            markGameStage(activity, "GAME_LIFECYCLE_OK:onPause");
+        } catch (Throwable e) { hostedLifecycleFailed(activity, e, "onPause"); }
     }
 
     @Override public void callActivityOnStop(Activity activity) {
-        try { super.callActivityOnStop(activity); }
-        catch (Throwable e) { hostedLifecycleFailed(activity, e, "onStop"); }
+        try {
+            super.callActivityOnStop(activity);
+            markGameStage(activity, "GAME_LIFECYCLE_OK:onStop");
+        } catch (Throwable e) { hostedLifecycleFailed(activity, e, "onStop"); }
     }
 
     @Override public void callActivityOnRestart(Activity activity) {
-        try { super.callActivityOnRestart(activity); }
-        catch (Throwable e) { hostedLifecycleFailed(activity, e, "onRestart"); }
+        try {
+            super.callActivityOnRestart(activity);
+            markGameStage(activity, "GAME_LIFECYCLE_OK:onRestart");
+        } catch (Throwable e) { hostedLifecycleFailed(activity, e, "onRestart"); }
     }
 
     @Override public void callActivityOnDestroy(Activity activity) {
         try { D0JGameHud.detach(activity); } catch (Throwable ignored) { }
-        try { super.callActivityOnDestroy(activity); }
-        catch (Throwable e) { hostedLifecycleFailed(activity, e, "onDestroy"); }
+        try {
+            super.callActivityOnDestroy(activity);
+            markGameStage(activity, "GAME_LIFECYCLE_OK:onDestroy");
+        } catch (Throwable e) { hostedLifecycleFailed(activity, e, "onDestroy"); }
     }
 
     /** Only swallow failures for a hosted game; our own UI failures stay visible. */
@@ -177,6 +206,7 @@ public final class HookInstrumentation extends Instrumentation {
         }
         VMCore core = VMCore.peek();
         Context context = core == null ? null : core.context();
+        markGameStage(activity, "GAME_LIFECYCLE_FAIL:" + stage);
         saveHostingError(context, stage, e);
         markCalled(activity);
         // A late destroy error must not disable hosting that already worked.
@@ -185,6 +215,16 @@ public final class HookInstrumentation extends Instrumentation {
         }
         Log.e(TAG, "Hosted lifecycle failed: " + e, e);
         try { activity.finish(); } catch (Throwable ignored) { }
+    }
+
+    /** A background-thread crash bypasses lifecycle containment; record it too. */
+    public static void recordUncaught(Context context, Thread thread, Throwable error) {
+        String name = thread == null ? "unknown" : thread.getName();
+        VMCore core = VMCore.peek();
+        Context report = context == null ? (core == null ? null : core.context()) : context;
+        VMHosting.markStage(report, "UNCAUGHT:" + name);
+        saveHostingError(report, "uncaught:" + name, error);
+        hostingFailed(report, null, "uncaught:" + name);
     }
 
     /** Persist once and tell the client process so it can fall back honestly. */
