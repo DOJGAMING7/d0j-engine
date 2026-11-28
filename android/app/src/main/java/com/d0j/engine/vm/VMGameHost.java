@@ -128,14 +128,12 @@ public final class VMGameHost {
             setField(activity, "mResources", prepared.resources);
             setField(activity, "mApplication", prepared.application);
             int themeId = resolveThemeId(prepared, activity);
-            // Window exists now, so this no longer hits the pre-attach null
-            // window. If the Activity already built a theme, this is skipped.
-            try {
-                activity.setTheme(themeId);
-                VMHosting.markStage(report, "THEME_APPLIED_POSTATTACH:" + themeId);
-            } catch (Throwable e) {
-                VMHosting.markStage(report, "THEME_POSTATTACH_SKIPPED:" + describe(e));
-            }
+            // Keep the Activity's own AppCompat theme. Applying the game's raw
+            // manifest theme here makes AppCompatDelegateImpl.createSubDecor
+            // throw "You need to use a Theme.AppCompat theme", which undoes the
+            // progress from the resource stage. The game theme is applied only
+            // to the inflater/GameContext below, where views need its drawables.
+            VMHosting.markStage(report, "THEME_ACTIVITY_KEPT_APPCOMPAT:" + themeId);
             // ContextThemeWrapper caches an inflater built at attach() time
             // from our app context. Rebind it to a game-themed context so view
             // constructors resolve game drawables, not our app's resources.
