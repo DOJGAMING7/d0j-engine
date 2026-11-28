@@ -302,7 +302,7 @@ export default function TableDemo({ config, setConfig, state, bridge, onBack, on
           <button className="btn primary wide" disabled={runningLineScript} onClick={onRunLineScript}>
             {runningLineScript ? 'PLANNING…' : 'RUN ALL LINES'}
           </button>
-          <button className="btn ghost" onClick={() => bridge.api.clearLines?.()}>CLEAR LINES</button>
+          <button className="btn ghost" onClick={async () => { await bridge.api.clearLines?.() }}>CLEAR LINES</button>
         </div>
         <p className="note">LOCAL PREVIEW · SIMULATED. All cue and object-ball lines come from the local prediction engine — no scripts, no live game hooks.</p>
       </div>

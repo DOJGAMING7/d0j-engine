@@ -1,15 +1,15 @@
 {
-  "version": "2.4.1",
+  "version": "2.5.0",
   "date": "2026-11-28",
   "bundle": "ui-bundle.zip",
-  "sha256": "e3d74691e91b2d92b159bf8ad6d2b34eb34720f4ba0360c7f50aba5f60c7d511",
+  "sha256": "9b29d8608aad807933c17417fb3b88e0f9f9a5658fd956bc3cd7f79440891e1f",
   "notes": [
-    "HOME MENU layout with supported games and 8BP redirect",
-    "Bright green/black reference-matched mod menu",
-    "Draggable floating D0J overlay and purchase guard",
-    "APK PASS with salted hash",
-    "Ratimoda v2.1 autoplay and local line prediction",
-    "Fixed boot loop: OTA auto-check off, cached iframe guard, one-time cache migration",
-    "Fixed D0JNative plugin registration and listener fallback"
+    "Standalone local trainer: no official game launch, no live hooks",
+    "Clean HOME with snake lockup and START TRAINER",
+    "LOCAL PREVIEW · SIMULATED table with local multi-colour guide lines",
+    "In-window floating rail, menu and lines; no overlay/VPN/capture/Accessibility",
+    "Auto Play and Auto Queue rail toggles work from the native HUD",
+    "Quick test uses local core checks with the exact FAIL format",
+    "No access key, no purchase UI, no remote script fetch"
   ]
 }

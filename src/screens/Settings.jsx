@@ -6,6 +6,7 @@ import native from '../lib/native.js'
 
 export default function Settings({
   settings,
+  config,
   saveSettings,
   bundleStatus,
   nativeStatus,
@@ -393,7 +394,7 @@ export default function Settings({
         <section className="panel">
           <h2>Live Input + Auto Play · step 6</h2>
           <p>Touch events are dispatched inside the hosted activity. Tap coordinates must be measured by you; nothing is defaulted to a guessed button position.</p>
-          <div className="mm-note">Motion profile: {settings.mode === 'Human' || settings.autoPlayMode === 'Pro Player' ? 'human-style' : 'assisted'} · bell-shaped aim speed, overshoot and correction, micro-adjustments, varied timing and power.</div>
+          <div className="mm-note">Motion profile: {config?.mode === 'Human' || config?.autoPlayMode === 'Pro Player' ? 'human-style' : 'assisted'} · bell-shaped aim speed, overshoot and correction, micro-adjustments, varied timing and power.</div>
           <div className="script-row">
             <div><b>Input injector</b><small>{inputInfo?.ready ? `ready :p${inputInfo?.process ?? '?'}` : (inputInfo?.reason || 'not attached')}</small></div>
             <button className="btn ghost" onClick={onAttachInput}>Attach Input</button>
@@ -415,8 +416,8 @@ export default function Settings({
           </div>
           <label className="field-label">Selected coin table tap (screen x, y)</label>
           <div className="input-row">
-            <input aria-label="table x" placeholder="x" value={inputTaps?.tables?.[settings.queueTable || settings.tableProfile || 'London']?.x ?? ''} onChange={e => updateInputTap('table', 'x', e.target.value)} />
-            <input aria-label="table y" placeholder="y" value={inputTaps?.tables?.[settings.queueTable || settings.tableProfile || 'London']?.y ?? ''} onChange={e => updateInputTap('table', 'y', e.target.value)} />
+            <input aria-label="table x" placeholder="x" value={inputTaps?.tables?.[config?.queueTable || config?.tableProfile || 'London']?.x ?? ''} onChange={e => updateInputTap('table', 'x', e.target.value)} />
+            <input aria-label="table y" placeholder="y" value={inputTaps?.tables?.[config?.queueTable || config?.tableProfile || 'London']?.y ?? ''} onChange={e => updateInputTap('table', 'y', e.target.value)} />
           </div>
         </section>
 

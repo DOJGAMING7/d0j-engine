@@ -1,11 +1,13 @@
-# D0J EnGine v2.0.2
+# D0J EnGine v2.5.0
 
-Private, single-user Android client styled after the Snake Engine shell/layout language, rebuilt with a bright green and black theme. No seller panel, no licence server, no device binding, no premium gates, no orders and no payments.
+Private, single-user Android standalone trainer styled after the Snake Engine shell/layout language, rebuilt with a bright green and black theme. No seller panel, no licence server, no device binding, no premium gates, no orders and no payments.
+
+The official 8 Ball Pool package is never launched, hosted, read or modified by default. Everything shown on the table is local simulation.
 
 ## What is included
 
-- `HOME MENU` launcher with `SUPPORTED GAMES`: `8 BALL POOL`, `CARROM POOL`, `SOCCER STARS`.
-- Redirect to `com.miniclip.eightballpool` (`8 Ball Pool 56.34.0`) from the game card, `START`, or Settings.
+- Clean `HOME` with the supplied snake lockup and `START TRAINER`.
+- `LOCAL TRAINER` table rendered by this app with `LOCAL PREVIEW · SIMULATED`.
 - Bright green/black portrait mod menu rebuilt from the reference screenshot labels:
   - `BASIC SETTINGS`: `Show lines`, `Keep lines after shot`, `Power lock`
   - `OTHER SETTINGS`: `Default power`, `Show pockets`
@@ -14,12 +16,11 @@ Private, single-user Android client styled after the Snake Engine shell/layout l
   - `GOLDEN SHOT SETTINGS`: `Golden shot target` 1–4
   - `D0J AUTO QUEUE`: `ONE` / `SESSION` / `INFINITE`, delay, jitter, retries, counters
   - `TABLE / STATE`: table profile, phase, turn, result, power, aimError
-  - `DISPLAY OVER GAME`: permission, draggable floating button, accessibility settings
-- Draggable floating `D0J` button using Android `SYSTEM_ALERT_WINDOW`. Tap opens a native green/black mod menu over 8BP; drag the header or button to move it. Position is saved locally.
-- Optional `D0J Purchase Guard` accessibility service. It watches only the 8 Ball Pool package for coin/store/purchase screens and presses system `BACK`. It does not buy, pay, patch packets or modify the game.
-- Local APK PASS unlock with a salted SHA-256 hash. No plaintext key is stored in the client.
-- Ratimoda v2.1 state-machine autoplay test on the simulated bridge.
-- `prediction-lines.js` 3-shot prediction test and a playable line-prediction demo table.
+  - `AUTO PLAY` and `AUTO QUEUE` floating rail toggles, in-window only
+- Floating icon, menu and lines are ordinary child views of this app's window. No `SYSTEM_ALERT_WINDOW`, no `TYPE_APPLICATION_OVERLAY`, no Accessibility service, no MediaProjection, no VPN and no root.
+- Local prediction engine draws multi-colour simulated guide lines; the cue line stays white with coloured endpoints in the overlay layer.
+- Auto-play and Auto-queue entries shape locally planned shots with human-like timing. No injected taps into any official game.
+- No access key, no login, no subscription and no purchase UI.
 - GitHub OTA UI bundle updates, SHA-256 verification, rollback and update history.
   - Auto-check is OFF by default. Use Settings → `UI Updates` → `Check` / `Download & Apply`.
   - Existing broken `v2.0.0` cached bundles are cleared automatically on first launch of `v2.0.1`.
@@ -27,7 +28,7 @@ Private, single-user Android client styled after the Snake Engine shell/layout l
 
 ## Honest scope
 
-This is a local launcher, overlay and simulator. It does **not** attach to 8 Ball Pool memory, hook game functions, patch the APK, modify packets or spoof server responses. Real 8BP control would require a validated bridge and measured offsets/RVAs on `56.34.0`.
+This is a local table trainer. It does **not** attach to 8 Ball Pool memory, hook game functions, patch any APK, modify packets, spoof server responses or bypass any security check. The shipped scripts are kept as historical, locally bundled files and are not executed by the product flow.
 
 ## Build
 

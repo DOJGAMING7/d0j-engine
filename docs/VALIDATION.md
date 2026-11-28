@@ -16,9 +16,11 @@ The validator checks:
   `dist/scripts/` and `android/app/src/main/assets/public/scripts/`
 - every built web file matches the native asset copy (catches stale assets)
 - Java sources are structurally balanced and contain no Accessibility code
-- the manifest declares the daemon, four `:p0..:p3` processes, memory/input
-  providers, overlay permission and notifications
-- the 8BP binding file is honestly `UNMEASURED` until real offsets are saved
+- the manifest declares the notification-only session service, the daemon and
+  the four `:p0..:p3` provider processes; no overlay, capture, VPN or
+  Accessibility permission is allowed
+- the 8BP binding file remains honestly `UNMEASURED`; the client never claims
+  live game reading or a measured hook
 - supported-version matrix records which gates are still unverified
 
 Reports are written to `artifacts/validation/release-<version>.json` and
@@ -30,14 +32,12 @@ This bench has no JDK, Android SDK or device. These cannot be proven here and
 are reported as limits, never as passes:
 
 1. Install the APK on a real Android device (root not required).
-2. Request overlay and notification permission only during an active session.
-3. Start a session, launch 8BP and confirm the hosted process (`:p0..:p3`).
-4. VM status must say `HOOK_ATTACHED`; `STUB_ONLY` is not a pass.
-5. Probe/diff memory and save offsets for **this exact build only**
-   (`com.miniclip.eightballpool`, `56.34.0`, code `4064`).
-   The binding file must switch from `UNMEASURED` to `MEASURED` with real values.
-6. Calibrate the table rectangle on screen and visually confirm cue, target,
-   ghost and pocket lines match the real table.
+2. Grant notification permission; confirm no overlay/VPN/capture/Accessibility prompt.
+3. Tap START TRAINER and confirm the local table with `LOCAL PREVIEW · SIMULATED`.
+4. Confirm the official 8 Ball Pool package is never launched or modified.
+5. Run RUN ALL LINES and confirm the simulated multi-colour guide lines.
+6. Toggle Auto Play and Auto Queue from the floating rail and confirm they stick.
+7. Confirm the persistent notification text is exactly `SNAKE ENGINE is running in background`.
 7. Attach input; `inputStatus` must say `INPUT_READY`.
 8. Fire one manual shot, then one auto shot; confirm the sent counter moves.
 9. Exit the game and confirm the overlay, menu and line layer close within 8s.

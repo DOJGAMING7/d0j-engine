@@ -12,7 +12,7 @@ import { markUnlocked } from './lib/apkPass.js'
 import native from './lib/native.js'
 import { computePrediction, createDefaultTable } from './lib/prediction.js'
 import { buildLiveOverlay, DEFAULT_CALIBRATION, overlayJson } from './lib/liveLines.js'
-import { chooseShot, planHumanShot, planInputShot, queueSteps, shotSignature } from './lib/autoShots.js'
+import { chooseShot, planHumanShot, queueSteps, shotSignature } from './lib/autoShots.js'
 import { createHumanMotion } from './lib/humanMotion.js'
 import { shouldCloseSession } from './lib/sessionGuard.js'
 
@@ -255,6 +255,7 @@ function Main() {
       log(`AUTOPLAY ERROR: ${e?.message || e}`)
       say(`AUTOPLAY error: ${e?.message || e}`, 'error')
     } finally {
+      bridge.stopSimulation()
       setRunningScript(false)
     }
   }
@@ -264,6 +265,7 @@ function Main() {
     setRunningLineScript(true)
     pushStatus('finding', 'Planning local lines...')
     try {
+      bridge.reset()
       const planned = await planLocalLines()
       say(`LINES: ${planned.lines}/${planned.total} balls · simulated`, 'ready')
       if (!overlayMode) setTab('table')
@@ -576,9 +578,14 @@ function Main() {
     return res
   }
 
-  const handleCommand = command => {
+  const setAutoQueue = value => setConfigState(prev => ({ ...prev, autoQueue: value === true }))
+
+  const handleCommand = rawCommand => {
+    const command = String(rawCommand || '').toLowerCase()
     const handlers = handlersRef.current
-    if (command === 'play' || command === 'toggleAutoPlay') handlers.handlePlay?.()
+    if (command === 'auto play on' || command === 'auto play off') handlers.handlePlay?.(command.endsWith('on'))
+    else if (command === 'auto queue on' || command === 'auto queue off') handlers.setAutoQueue?.(command.endsWith('on'))
+    else if (command === 'play' || command === 'toggleAutoPlay') handlers.handlePlay?.()
     else if (command === 'start' || command === 'launch8bp') handlers.startSession?.()
     else if (command === 'autoplay') handlers.runRatimoda?.()
     else if (command === 'stop') handlers.handleStop?.()
@@ -601,7 +608,7 @@ function Main() {
     else if (command === 'openTable') { setTab('table'); native.openApp() }
   }
 
-  handlersRef.current = { handlePlay, startSession, runRatimoda, runLineTest, runLiveLines, startLiveOverlay, stopLiveOverlay, startLiveAuto, stopLiveAuto, attachInput, handleStop, runQuickTest, reportSessionGuard, reportVmStatus, startVmHost, attachVmHooks, reportVmHooks, requestNotifications, requestUsage }
+  handlersRef.current = { handlePlay, setAutoQueue, startSession, runRatimoda, runLineTest, runLiveLines, startLiveOverlay, stopLiveOverlay, startLiveAuto, stopLiveAuto, attachInput, handleStop, runQuickTest, reportSessionGuard, reportVmStatus, startVmHost, attachVmHooks, reportVmHooks, requestNotifications, requestUsage }
 
   useEffect(() => {
     const stored = getPref('config', {})
@@ -792,6 +799,7 @@ function Main() {
   const settingsScreen = (
     <Settings
       settings={settings}
+      config={config}
       saveSettings={saveSettings}
       bundleStatus={bundleStatus}
       nativeStatus={nativeStatus}

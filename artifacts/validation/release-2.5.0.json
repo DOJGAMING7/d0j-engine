@@ -1,7 +1,7 @@
 {
   "ok": true,
   "liveReady": false,
-  "generatedAt": "2026-11-28T16:40:34.660Z",
+  "generatedAt": "2026-11-28T16:46:06.284Z",
   "version": "2.5.0",
   "checks": [
     {
@@ -190,16 +190,16 @@
   ],
   "deviceChecklist": [
     "Install the signed APK over v24+ using the stable key (no root required).",
-    "Grant notification permission; confirm no Display-over-other-apps or VPN prompt appears.",
-    "Start session and confirm the installed Play Store 8BP opens through this client.",
-    "Confirm the floating icon and menu appear only inside the hosted game window.",
-    "VM status must report HOOK_ATTACHED, not STUB_ONLY.",
-    "Capture state with probe/diff and save measured bindings for com.miniclip.eightballpool 56.34.0 (code 4064) only.",
-    "Bindings status must become MEASURED before trusting any live line.",
-    "Calibrate table rect on screen; verify cue/target/ghost/pocket lines align.",
-    "Bind a hosted activity; verify inputStatus INPUT_READY before autoplay.",
-    "Fire one manual shot, then one auto shot; confirm sent counter increments.",
-    "Exit the game and confirm the in-window controls and lines close within 8 seconds.",
-    "Repeat for every target build; do not reuse offsets across versions."
+    "Grant notification permission; confirm no Display-over-other-apps, VPN, Accessibility or capture prompt appears.",
+    "Confirm the official 8 Ball Pool package is never launched, hosted, read or modified by this client.",
+    "Tap START TRAINER and confirm the local table opens with LOCAL PREVIEW · SIMULATED.",
+    "Confirm the floating icon and menu stay inside this app window and disappear on Home.",
+    "Confirm the quick test reports core PASS with the exact FAIL format on a failed core step.",
+    "Run RUN ALL LINES and confirm multi-colour simulated guide lines on the local table.",
+    "Confirm AUTO PLAY ON/OFF and AUTO QUEUE ON/OFF from the floating rail update the menu state.",
+    "Fire one manual shot on the local table and confirm the table advances.",
+    "Confirm the persistent notification reads exactly \"SNAKE ENGINE is running in background\".",
+    "Confirm no remote script fetch, no key gate, no purchase UI and no live-game claim appears.",
+    "Confirm the binding for com.miniclip.eightballpool 56.34.0 (code 4064) stays UNMEASURED."
   ]
 }

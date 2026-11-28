@@ -20,14 +20,14 @@
 
 ## Device checklist
 1. Install the signed APK over v24+ using the stable key (no root required).
-2. Grant notification permission; confirm no Display-over-other-apps or VPN prompt appears.
-3. Start session and confirm the installed Play Store 8BP opens through this client.
-4. Confirm the floating icon and menu appear only inside the hosted game window.
-5. VM status must report HOOK_ATTACHED, not STUB_ONLY.
-6. Capture state with probe/diff and save measured bindings for com.miniclip.eightballpool 56.34.0 (code 4064) only.
-7. Bindings status must become MEASURED before trusting any live line.
-8. Calibrate table rect on screen; verify cue/target/ghost/pocket lines align.
-9. Bind a hosted activity; verify inputStatus INPUT_READY before autoplay.
-10. Fire one manual shot, then one auto shot; confirm sent counter increments.
-11. Exit the game and confirm the in-window controls and lines close within 8 seconds.
-12. Repeat for every target build; do not reuse offsets across versions.
+2. Grant notification permission; confirm no Display-over-other-apps, VPN, Accessibility or capture prompt appears.
+3. Confirm the official 8 Ball Pool package is never launched, hosted, read or modified by this client.
+4. Tap START TRAINER and confirm the local table opens with LOCAL PREVIEW · SIMULATED.
+5. Confirm the floating icon and menu stay inside this app window and disappear on Home.
+6. Confirm the quick test reports core PASS with the exact FAIL format on a failed core step.
+7. Run RUN ALL LINES and confirm multi-colour simulated guide lines on the local table.
+8. Confirm AUTO PLAY ON/OFF and AUTO QUEUE ON/OFF from the floating rail update the menu state.
+9. Fire one manual shot on the local table and confirm the table advances.
+10. Confirm the persistent notification reads exactly "SNAKE ENGINE is running in background".
+11. Confirm no remote script fetch, no key gate, no purchase UI and no live-game claim appears.
+12. Confirm the binding for com.miniclip.eightballpool 56.34.0 (code 4064) stays UNMEASURED.
