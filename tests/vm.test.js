@@ -152,6 +152,13 @@ test('no screen projection or system overlay: in-window HUD only', () => {
   assert.ok(app.includes('await native.launchGame(pkg)'), 'honest external-launch fallback')
 })
 
+test('hosted game network permission is declared without overlay access', () => {
+  const manifest = read('android/app/src/main/AndroidManifest.xml')
+  assert.match(manifest, /android\.permission\.INTERNET/)
+  assert.match(manifest, /android\.permission\.ACCESS_NETWORK_STATE/)
+  assert.ok(!manifest.includes('android.permission.SYSTEM_ALERT_WINDOW'))
+})
+
 test('installed Play Store 8BP is discovered and registered read-only', () => {
   const core = read(vmDir + 'VMCore.java')
   const provider = read(vmDir + 'SystemCallProvider.java')
