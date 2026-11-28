@@ -139,11 +139,11 @@ public final class VMGameHost {
             // constructors resolve game drawables, not our app's resources.
             Context themedBase = themeId == 0 ? gameBase
                     : new ContextThemeWrapper(gameBase, themeId);
-            if (prepared.context instanceof GameContext && themeId != 0) {
-                Resources.Theme gameTheme = prepared.resources.newTheme();
-                gameTheme.applyStyle(themeId, true);
-                ((GameContext) prepared.context).theme = gameTheme;
-            }
+            // Do NOT overwrite GameContext.theme here. The Activity reads its
+            // theme from mBase.getTheme(); a raw game-only theme has none of
+            // our AppCompat attributes, so createSubDecor throws. The themed
+            // inflater below is the only place the game theme is applied.
+            VMHosting.markStage(report, "THEME_GAMECONTEXT_BASE_KEPT:" + themeId);
             try { installInflater(activity, themedBase); } catch (Throwable ignored) { }
             try { installPackageInfo(activity, prepared); } catch (Throwable ignored) { }
             installTheme(activity, prepared, report);
