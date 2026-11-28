@@ -2,7 +2,7 @@
   "version": "2.5.0",
   "date": "2026-11-28",
   "bundle": "ui-bundle.zip",
-  "sha256": "9b29d8608aad807933c17417fb3b88e0f9f9a5658fd956bc3cd7f79440891e1f",
+  "sha256": "b2b2a963c8ceb5cf50f7824eaf850f85181d02ea953132270fc03f103b00b49a",
   "notes": [
     "Standalone local trainer: no official game launch, no live hooks",
     "Clean HOME with snake lockup and START TRAINER",
