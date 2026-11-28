@@ -121,17 +121,9 @@ public final class VMGameHost {
         }
         try {
             VMHosting.markStage(report, "ACTIVITY_SWAP_START");
-            // ContextThemeWrapper builds mTheme lazily from getResources(). If
-            // that happens after mResources is swapped, the theme belongs to
-            // the game's resource table and our AppTheme style ID (and every
-            // AppCompat attribute) is missing -> createSubDecor throws. Force
-            // creation now, while resources and base are still ours.
-            try {
-                activity.getTheme();
-                VMHosting.markStage(report, "THEME_APPCOMPAT_PREINIT");
-            } catch (Throwable e) {
-                VMHosting.markStage(report, "THEME_APPCOMPAT_PREINIT_FAIL:" + describe(e));
-            }
+            // The Activity theme was already built from the GAME's resource
+            // table by applyThemeBeforeAttach(). Never rebuild it from our own
+            // resources: the guest AppCompatDelegate uses game attribute IDs.
             // Keep the Activity's real ContextImpl as the delegation target so
             // window/system services still work; only game-facing values change.
             Context gameBase = wrap(prepared, activity.getBaseContext());
@@ -139,21 +131,19 @@ public final class VMGameHost {
             setField(activity, "mResources", prepared.resources);
             setField(activity, "mApplication", prepared.application);
             int themeId = resolveThemeId(prepared, activity);
-            // Keep the Activity's own AppCompat theme. Applying the game's raw
-            // manifest theme here makes AppCompatDelegateImpl.createSubDecor
-            // throw "You need to use a Theme.AppCompat theme", which undoes the
-            // progress from the resource stage. The game theme is applied only
-            // to the inflater/GameContext below, where views need its drawables.
-            VMHosting.markStage(report, "THEME_ACTIVITY_KEPT_APPCOMPAT:" + themeId);
+            // Do not touch the Activity theme here. It was built pre-attach
+            // from the game's resources; the game's AppCompatDelegate reads
+            // its attribute IDs from that same table.
+            VMHosting.markStage(report, "THEME_ACTIVITY_KEPT_GAME_BUILT:" + themeId);
             // ContextThemeWrapper caches an inflater built at attach() time
             // from our app context. Rebind it to a game-themed context so view
             // constructors resolve game drawables, not our app's resources.
             Context themedBase = themeId == 0 ? gameBase
                     : new ContextThemeWrapper(gameBase, themeId);
-            // Do NOT overwrite GameContext.theme here. The Activity reads its
-            // theme from mBase.getTheme(); a raw game-only theme has none of
-            // our AppCompat attributes, so createSubDecor throws. The themed
-            // inflater below is the only place the game theme is applied.
+            // Do NOT overwrite GameContext.theme here. It would replace the
+            // base context theme with a raw style that has no copied attributes.
+            // The Activity keeps the theme built pre-attach; only inflation is
+            // rebound to the game-themed context below.
             VMHosting.markStage(report, "THEME_GAMECONTEXT_BASE_KEPT:" + themeId);
             // LayoutInflater.from(activity) goes through mBase.getSystemService,
             // not the mInflater field. Give GameContext the themed context so
@@ -190,11 +180,12 @@ public final class VMGameHost {
     }
 
     /**
-     * Set the game's manifest theme BEFORE Activity.attach(). After attach,
-     * Android 17 hides the Activity's theme field from reflection entirely,
-     * so no post-attach write can succeed. setTheme() before attach only
-     * records the resource id; the Theme is then built lazily from the game's
-     * Resources once our context swap is installed.
+     * Build the Activity theme from the GAME's resource table before attach().
+     * The guest-first classloader loads the game's own AppCompatDelegate, whose
+     * styleable attribute IDs exist only in the game's resources. A theme built
+     * from our app's table always fails createSubDecor. Before attach there is
+     * no base context and no Window, so supply a temporary game-aware base,
+     * call setTheme(), then restore the base so attach() still succeeds.
      */
     public static void applyThemeBeforeAttach(Activity activity, String packageName,
                                               String target, Context report) {
@@ -206,9 +197,43 @@ public final class VMGameHost {
             VMHosting.markStage(report, "THEME_LOOKUP_FAIL:" + describe(e));
         }
         VMHosting.markStage(report, "THEME_ID:" + theme);
-        // setTheme() before attach hits a null Window on Android 17. Resolve
-        // the id here and apply it after attach, when the Window exists.
-        VMHosting.markStage(report, theme == 0 ? "THEME_MISSING" : "THEME_DEFERRED");
+        if (activity == null || theme == 0) {
+            VMHosting.markStage(report, "THEME_MISSING");
+            return;
+        }
+        Object originalBase = null;
+        try {
+            originalBase = getField(activity, "mBase");
+        } catch (Throwable ignored) { }
+        boolean baseSet = false;
+        boolean built = false;
+        try {
+            Prepared prepared = get(packageName);
+            if (prepared != null) {
+                setField(activity, "mBase", wrap(prepared, report));
+                baseSet = true;
+                VMHosting.markStage(report, "THEME_TEMP_BASE_SET");
+            }
+            try {
+                activity.setTheme(theme);
+                built = true;
+            } catch (Throwable e) {
+                String detail = describe(e);
+                if (detail != null && detail.contains("Window")) {
+                    // Activity.setTheme() calls Window.setTheme() after
+                    // ContextThemeWrapper has already built the theme.
+                    built = true;
+                    VMHosting.markStage(report, "THEME_PREATTACH_WINDOW_NOTE");
+                } else {
+                    VMHosting.markStage(report, "THEME_PREATTACH_FAIL:" + detail);
+                }
+            }
+            if (built && baseSet) VMHosting.markStage(report, "THEME_PREATTACH_SET:" + theme);
+        } catch (Throwable e) {
+            VMHosting.markStage(report, "THEME_PREATTACH_FAIL:" + describe(e));
+        } finally {
+            try { setField(activity, "mBase", originalBase); } catch (Throwable ignored) { }
+        }
     }
 
     private static int resolveThemeId(Prepared prepared, Activity activity) {
