@@ -164,3 +164,14 @@ test('the GMS shortcut identity mismatch is non-fatal and keeps hosting alive', 
   const nonFatalBranch = body.slice(body.indexOf('if (isShortcutIdentityMismatch'), body.indexOf('return false'))
   assert.ok(!nonFatalBranch.includes('hostingFailed('), 'must not disable hosting for this helper thread')
 })
+
+test('host context reports our package identity so GMS stops mismatching', () => {
+  const host = read(vmDir + 'VMGameHost.java')
+  assert.match(host, /public final String hostPackageName/)
+  assert.match(host, /host\.getPackageName\(\), packageName, info, loader, resources\)/)
+  assert.match(host, /prepared\.hostPackageName, prepared\.packageName, prepared\.info/)
+  assert.match(host, /@Override public String getPackageName\(\) \{ return hostPackageName; \}/)
+  assert.match(host, /@Override public ApplicationInfo getApplicationInfo\(\) \{ return info; \}/)
+  assert.match(host, /@Override public Resources getResources\(\) \{ return resources; \}/)
+  assert.match(host, /@Override public ClassLoader getClassLoader\(\) \{ return loader; \}/)
+})

@@ -33,6 +33,7 @@ public final class VMGameHost {
 
     public static final class Prepared {
         public final String packageName;
+        public final String hostPackageName;
         public final Resources resources;
         public final Application application;
         public final Context context;
@@ -40,9 +41,11 @@ public final class VMGameHost {
         public final ClassLoader loader;
         public final String stages;
 
-        private Prepared(String packageName, Resources resources, Application application,
-                         Context context, ApplicationInfo info, ClassLoader loader, String stages) {
+        private Prepared(String packageName, String hostPackageName, Resources resources,
+                         Application application, Context context, ApplicationInfo info,
+                         ClassLoader loader, String stages) {
             this.packageName = packageName;
+            this.hostPackageName = hostPackageName;
             this.resources = resources;
             this.application = application;
             this.context = context;
@@ -90,11 +93,11 @@ public final class VMGameHost {
 
             GameContext context = new GameContext(
                     gameContext == null ? host : gameContext,
-                    packageName, info, loader, resources);
+                    host.getPackageName(), packageName, info, loader, resources);
             Application application = buildApplication(info, loader, context, stages);
             context.application = application;
-            Prepared prepared = new Prepared(packageName, resources, application, context,
-                    info, loader, stages + "|HOST_PREPARE_OK");
+            Prepared prepared = new Prepared(packageName, host.getPackageName(), resources,
+                    application, context, info, loader, stages + "|HOST_PREPARE_OK");
             PREPARED.put(packageName, prepared);
             VMHosting.markStage(host, prepared.stages);
             return prepared;
@@ -167,7 +170,8 @@ public final class VMGameHost {
     private static Context wrap(Prepared prepared, Context base) {
         GameContext context = new GameContext(
                 base == null ? prepared.context : base,
-                prepared.packageName, prepared.info, prepared.loader, prepared.resources);
+                prepared.hostPackageName, prepared.packageName, prepared.info,
+                prepared.loader, prepared.resources);
         context.application = prepared.application;
         return context;
     }
@@ -383,7 +387,7 @@ public final class VMGameHost {
 
     /** Minimal game-aware context. Our own PM is read-only and stays untouched. */
     private static final class GameContext extends ContextWrapper {
-        private final String packageName;
+        private final String hostPackageName;
         private final ApplicationInfo info;
         private final ClassLoader loader;
         private final Resources resources;
@@ -393,10 +397,12 @@ public final class VMGameHost {
 
         void setThemedContext(Context context) { this.themedContext = context; }
 
-        GameContext(Context base, String packageName, ApplicationInfo info,
-                    ClassLoader loader, Resources resources) {
+        GameContext(Context base, String hostPackageName, String gamePackageName,
+                    ApplicationInfo info, ClassLoader loader, Resources resources) {
             super(base);
-            this.packageName = packageName;
+            // Binder sees our UID, so every system/GMS package query must use
+            // our package name. Game resources and classes stay untouched.
+            this.hostPackageName = hostPackageName;
             this.info = info;
             this.loader = loader;
             this.resources = resources;
@@ -407,7 +413,7 @@ public final class VMGameHost {
             return theme == null ? super.getTheme() : theme;
         }
         @Override public AssetManager getAssets() { return resources.getAssets(); }
-        @Override public String getPackageName() { return packageName; }
+        @Override public String getPackageName() { return hostPackageName; }
         @Override public ApplicationInfo getApplicationInfo() { return info; }
         @Override public ClassLoader getClassLoader() { return loader; }
         @Override public Context getApplicationContext() { return application == null ? this : application; }
