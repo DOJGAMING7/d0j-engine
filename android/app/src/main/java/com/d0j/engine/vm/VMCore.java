@@ -313,6 +313,14 @@ public final class VMCore {
         loaders.put(packageName, loader);
         VMHosting.markStage(app, "CLASSLOADER_GUEST_FIRST");
 
+        // Launch is an explicit user action; attach the framework hook here so
+        // the button does not silently depend on a previous Attach press.
+        if (!VMRuntime.isReady()) {
+            VMHookInstaller.attach(app);
+            VMHosting.markStage(app, "LAUNCH_AUTO_ATTACH:"
+                    + (VMRuntime.isReady() ? "READY" : "STUB"));
+        }
+
         VMInstrumentation instrumentation = VMRuntime.get();
         JSONObject result = new JSONObject();
         try {
