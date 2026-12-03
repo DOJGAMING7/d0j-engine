@@ -2,7 +2,9 @@
 
 Private, single-user Android standalone trainer styled after the Snake Engine shell/layout language, rebuilt with a bright green and black theme. No seller panel, no licence server, no device binding, no premium gates, no orders and no payments.
 
-The official 8 Ball Pool package is never launched, hosted, read or modified by default. Everything shown on the table is local simulation.
+The default START button runs the local simulator only. The real 8 Ball Pool APK is loaded exclusively through **Settings → VM → Launch 8BP in VM**, which attempts an in-window host inside our own process; it never falls back to an external launch.
+
+**Start here:** `DOJ-SNAKE CHEATS.md` — full project state, beginner explanations, build/test commands, and the current next action. Update it after every step.
 
 ## What is included
 
