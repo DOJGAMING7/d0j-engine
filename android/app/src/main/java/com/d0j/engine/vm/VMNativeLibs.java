@@ -77,6 +77,92 @@ public final class VMNativeLibs {
         }
     }
 
+    /** Result of attempting to preload the extracted native libraries. */
+    public static final class PreloadResult {
+        private final String stage;
+
+        PreloadResult(String stage) { this.stage = stage; }
+
+        public String stage() { return stage; }
+    }
+
+    /**
+     * Loads only real ELF libraries into this process. Packed games ship
+     * encrypted payloads (libgame-*.so starts with packer magic, not 0x7f ELF)
+     * that the guest's own libloader decrypts at runtime; handing those to the
+     * dynamic linker fails and would hide the real failure stage.
+     */
+    public static PreloadResult preload(File dir) {
+        StringBuilder stage = new StringBuilder("LIBS_PRELOAD_START");
+        if (dir == null || !dir.isDirectory()) {
+            return new PreloadResult(stage.append("|NO_LIB_DIR").toString());
+        }
+        File[] files = dir.listFiles();
+        if (files == null || files.length == 0) {
+            return new PreloadResult(stage.append("|EMPTY_LIB_DIR").toString());
+        }
+        List<File> realElf = new ArrayList<File>();
+        for (File file : files) {
+            if (file == null || !file.isFile()) continue;
+            String name = file.getName();
+            if (!name.endsWith(".so")) continue;
+            if (!isElf(file)) {
+                stage.append("|SKIP_NON_ELF:").append(name);
+                continue;
+            }
+            realElf.add(file);
+        }
+        // The unpacker has to be first: it installs the decryption path that
+        // the encrypted payloads rely on.
+        java.util.Collections.sort(realElf, new java.util.Comparator<File>() {
+            @Override public int compare(File left, File right) {
+                return loadRank(left.getName()) - loadRank(right.getName());
+            }
+        });
+        int loaded = 0;
+        for (File file : realElf) {
+            try {
+                System.load(file.getAbsolutePath());
+                loaded++;
+                stage.append("|LOAD_OK:").append(file.getName());
+            } catch (Throwable e) {
+                stage.append("|LOAD_FAIL:").append(file.getName()).append(":").append(describe(e));
+            }
+        }
+        stage.append("|LIBS_PRELOADED:").append(loaded).append("/").append(realElf.size());
+        return new PreloadResult(stage.toString());
+    }
+
+    private static int loadRank(String name) {
+        if ("libloader.so".equals(name)) return 0;
+        if (name.startsWith("libc++")) return 1;
+        return 2;
+    }
+
+    private static boolean isElf(File file) {
+        InputStream in = null;
+        try {
+            in = new java.io.FileInputStream(file);
+            byte[] magic = new byte[4];
+            int read = 0;
+            while (read < 4) {
+                int count = in.read(magic, read, 4 - read);
+                if (count <= 0) return false;
+                read += count;
+            }
+            return (magic[0] & 0xff) == 0x7f && magic[1] == 'E' && magic[2] == 'L' && magic[3] == 'F';
+        } catch (Throwable ignored) {
+            return false;
+        } finally {
+            if (in != null) try { in.close(); } catch (Throwable ignored) { }
+        }
+    }
+
+    private static String describe(Throwable e) {
+        String message = String.valueOf(e.getMessage());
+        return e.getClass().getSimpleName() + (message.isEmpty() ? "" : ":" + message);
+    }
+
     private static void copy(InputStream in, File out) throws IOException {
         FileOutputStream stream = new FileOutputStream(out);
         try {

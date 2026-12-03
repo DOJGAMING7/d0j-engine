@@ -7,6 +7,8 @@ import android.graphics.Color;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.widget.Button;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import com.d0j.engine.D0JGameHud;
@@ -48,16 +50,41 @@ public class VMProxyActivity extends Activity {
         VMLifecycleMonitor.install(this, processIndex());
         VMHosting.installCrashRecorder(this);
         if (VMHosting.isDisabled(this)) {
+            // Never pretend this is a redirect: an external launch would run the
+            // game outside our UID, where /proc/self/mem is not our process.
+            // Show the containment reason and let the user retry in-window.
+            String reason = VMHosting.reason(this);
+            String stage = VMHosting.stage(this);
+            LinearLayout panel = new LinearLayout(this);
+            panel.setOrientation(LinearLayout.VERTICAL);
+            panel.setBackgroundColor(Color.parseColor("#0B0E0F"));
+            panel.setPadding(32, 48, 32, 48);
             TextView view = new TextView(this);
-            view.setText("In-window hosting unavailable\nOpening game externally");
+            view.setText("In-window hosting stopped\n" + (reason.isEmpty() ? "UNKNOWN" : reason)
+                    + "\n\nStage: " + (stage.isEmpty() ? "none" : stage));
             view.setTextColor(Color.parseColor("#9A9AA2"));
-            view.setBackgroundColor(Color.parseColor("#0B0E0F"));
-            view.setPadding(32, 48, 32, 48);
-            view.setTextSize(15f);
-            setContentView(view);
-            new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
-                @Override public void run() { finish(); }
-            }, 800);
+            view.setTextSize(13f);
+            panel.addView(view);
+            Button retry = new Button(this);
+            retry.setText("Retry in-window");
+            retry.setOnClickListener(new android.view.View.OnClickListener() {
+                @Override public void onClick(android.view.View ignored) {
+                    VMHosting.reset(VMProxyActivity.this);
+                    int index = processIndex();
+                    Class<?> proxy = index == 1 ? VMProxyActivity1.class
+                            : index == 2 ? VMProxyActivity2.class
+                            : index == 3 ? VMProxyActivity3.class : VMProxyActivity0.class;
+                    Intent again = new Intent(VMProxyActivity.this, proxy)
+                            .putExtra("vmPackage", getIntent().getStringExtra("vmPackage"))
+                            .putExtra("vmActivity", getIntent().getStringExtra("vmActivity"))
+                            .putExtra("processIndex", index)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(again);
+                    finish();
+                }
+            });
+            panel.addView(retry);
+            setContentView(panel);
             return;
         }
         Intent incoming = getIntent();
@@ -78,18 +105,22 @@ public class VMProxyActivity extends Activity {
                 // Activity is created here, not in the client's main process.
                 VMHookInstaller.attach(this);
                 boolean prepared = VMCore.get(this).prepare(pkg);
-                Intent real = new Intent()
-                        .setComponent(new ComponentName(getPackageName(), VMHookInstaller.proxyActivity(processIndex())))
-                        .putExtra("vmPackage", pkg)
-                        .putExtra("vmActivity", act)
-                        .putExtra("processIndex", processIndex())
-                        .putExtra("vmSubstitute", true)
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                startActivity(real);
-                VMHosting.markStage(this, "PROXY_SUBSTITUTION_STARTED");
-                detail = prepared
-                        ? "Hosting " + pkg + "\nAttempting real game Activity inside this window"
-                        : "Host registry unavailable for " + pkg + "\nNo game Activity was substituted";
+                if (!prepared) {
+                    detail = "Host prepare failed · " + pkg
+                            + "\nReason: " + (VMHosting.reason(this).isEmpty() ? "see stage" : VMHosting.reason(this))
+                            + "\nStage: " + VMHosting.stage(this);
+                } else {
+                    Intent real = new Intent()
+                            .setComponent(new ComponentName(getPackageName(), VMHookInstaller.proxyActivity(processIndex())))
+                            .putExtra("vmPackage", pkg)
+                            .putExtra("vmActivity", act)
+                            .putExtra("processIndex", processIndex())
+                            .putExtra("vmSubstitute", true)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(real);
+                    VMHosting.markStage(this, "PROXY_SUBSTITUTION_STARTED");
+                    detail = "Hosting " + pkg + "\nAttempting real game Activity inside this window";
+                }
             } catch (Throwable e) {
                 detail = "Host substitution unavailable: " + String.valueOf(e.getMessage());
             }

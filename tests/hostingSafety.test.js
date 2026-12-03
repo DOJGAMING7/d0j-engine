@@ -23,7 +23,7 @@ test('hosting failures are contained instead of killing the process', () => {
 
   const proxy = read(javaDir + 'vm/VMProxyActivity.java')
   assert.ok(proxy.includes('VMHosting.isDisabled(this)'))
-  assert.ok(proxy.includes('In-window hosting unavailable'))
+  assert.ok(proxy.includes('In-window hosting stopped'))
 })
 
 test('one-shot hosting flag is durable and shared across processes', () => {

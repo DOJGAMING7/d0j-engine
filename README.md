@@ -1,4 +1,4 @@
-# D0J EnGine v2.5.0
+# D0J EnGine v2.6.0
 
 Private, single-user Android standalone trainer styled after the Snake Engine shell/layout language, rebuilt with a bright green and black theme. No seller panel, no licence server, no device binding, no premium gates, no orders and no payments.
 

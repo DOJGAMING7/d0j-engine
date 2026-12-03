@@ -278,6 +278,7 @@ public class SystemCallProvider extends ContentProvider {
     private static String hostPackage = "";
     private static String hostActivity = "";
     private static String hostEvent = "NONE";
+    private static boolean externalLogged;
 
     private JSONObject noteHostActivity(Bundle args) throws Exception {
         String event = args.getString("event", "unknown");
@@ -321,6 +322,11 @@ public class SystemCallProvider extends ContentProvider {
         boolean foreground = resumed > 0 && age >= 0 && age < 15000;
         boolean hostEvidence = lastAt > 0 && age >= 2000
                 && ("stop".equals(lastEvent) || "destroy".equals(lastEvent));
+        // The game package is on top, but our hosted activity is not resumed:
+        // something launched 8BP outside the VM. Detect and record it; the
+        // client can stop its own session, but it cannot force-stop that app.
+        boolean externalOpen = usage && top != null && top.equals(sessionPackage)
+                && resumed <= 0 && age >= 0 && age < 15000;
         boolean usageEvidence = usage && top != null && !ours
                 && !top.equals(sessionPackage) && !"com.miniclip.eightballpool".equals(top);
 
@@ -329,6 +335,15 @@ public class SystemCallProvider extends ContentProvider {
         if (foreground) {
             verdict = "GAME_ALIVE";
             evidence = "ACTIVITY";
+        } else if (externalOpen) {
+            verdict = "HOSTED_EXTERNALLY";
+            evidence = "USAGE";
+            if (!externalLogged) {
+                externalLogged = true;
+                VMHosting.markStage(context, "HOSTED_EXTERNALLY:" + top);
+                VMHosting.markError(context, "HOSTED_EXTERNALLY\n"
+                        + "top=" + top + "\nresumed=" + resumed + "\nageMs=" + age);
+            }
         } else if (hostEvidence) {
             verdict = "GAME_EXITED";
             evidence = "ACTIVITY";

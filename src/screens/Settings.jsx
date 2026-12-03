@@ -70,6 +70,7 @@ export default function Settings({
   const [vmBusy, setVmBusy] = useState(false)
   const [crashLog, setCrashLog] = useState('')
   const [crashCopied, setCrashCopied] = useState(false)
+  const [logsCopied, setLogsCopied] = useState(false)
 
   useEffect(() => {
     native.getLastCrash().then(res => setCrashLog(res?.text || '')).catch(() => {})
@@ -204,6 +205,28 @@ export default function Settings({
       setCrashCopied(true)
     } catch (e) {
       setMsg(`Crash copy failed: ${e?.message || e}`)
+    }
+  }
+
+  const copyAllLogs = async () => {
+    const stage = await native.vmHostingStage().catch(() => null)
+    const lines = [
+      `D0J client log ${new Date().toISOString()}`,
+      `hosting.disabled=${stage?.disabled === true}`,
+      `hosting.reason=${stage?.reason || ''}`,
+      'hosting.stages:',
+      String(stage?.stage || hostingInfo?.stage || 'none').split('|').filter(Boolean).map(s => `  ${s}`).join('\n'),
+      'hosting.error:',
+      stage?.error || hostingInfo?.error || 'none',
+      'last.crash:',
+      crashLog || 'none'
+    ]
+    try {
+      await navigator.clipboard.writeText(lines.join('\n'))
+      setLogsCopied(true)
+      setTimeout(() => setLogsCopied(false), 1600)
+    } catch (e) {
+      setMsg(`Log copy failed: ${e?.message || e}`)
     }
   }
 
@@ -504,6 +527,13 @@ export default function Settings({
           </div>
           <div className="meta-line">{hostingMsg || 'Use after a hosting failure, before trying START SESSION again.'}</div>
           <div className="meta-line">Hosting stage: {hostingInfo?.stage || 'not attempted'}{hostingInfo?.disabled ? ` · disabled (${hostingInfo?.reason || 'unknown'})` : ''}</div>
+          <div className="log-box">
+            {(String(hostingInfo?.stage || '').split('|').filter(Boolean)).map((s, i) => <div key={i}>{s}</div>)}
+            {!hostingInfo?.stage ? <div className="muted">No hosting stages yet.</div> : null}
+          </div>
+          <div className="btn-row">
+            <button className="btn ghost" onClick={copyAllLogs}>{logsCopied ? 'COPIED ✓' : 'COPY CLIENT + VM LOG'}</button>
+          </div>
           {hostingInfo?.error ? <textarea className="probe-export" readOnly value={hostingInfo.error} /> : null}
         </section>
 

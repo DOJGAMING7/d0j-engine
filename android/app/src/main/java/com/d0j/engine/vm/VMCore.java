@@ -3,8 +3,10 @@ package com.d0j.engine.vm;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.pm.ActivityInfo;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
+import android.os.Build;
 import android.util.Log;
 
 import org.json.JSONArray;
@@ -193,21 +195,57 @@ public final class VMCore {
             }
         }
         entry.launchActivity = chooseLaunchActivity(entry.activities);
+        fillIdentity(entry, info);
 
         apps.put(entry.packageName, entry);
         saveRegistry();
         return entry;
     }
 
+    /**
+     * Copy everything the framework would normally read from PackageManager.
+     * A standalone APK has no installed record, so getApplicationInfo(pkg)
+     * throws; these values come from the archive PackageInfo instead.
+     */
+    private void fillIdentity(VMRegisteredApp entry, PackageInfo info) {
+        ApplicationInfo application = info == null ? null : info.applicationInfo;
+        if (application != null) {
+            entry.applicationClass = application.className == null ? "" : application.className;
+            entry.applicationTheme = application.theme;
+            entry.targetSdk = application.targetSdkVersion;
+            if (Build.VERSION.SDK_INT >= 24) entry.minSdk = application.minSdkVersion;
+            // ApplicationInfo.primaryCpuAbi is a hidden field; the device ABI is
+            // what the extracted libraries were selected for anyway.
+            if (Build.SUPPORTED_ABIS != null && Build.SUPPORTED_ABIS.length > 0) {
+                entry.primaryCpuAbi = Build.SUPPORTED_ABIS[0];
+            }
+        }
+        entry.activityThemes.clear();
+        if (info != null && info.activities != null) {
+            for (ActivityInfo activity : info.activities) {
+                if (activity.name != null) entry.activityThemes.put(activity.name, activity.theme);
+            }
+        }
+        entry.dataDir = new File(root, "data/" + safe(entry.packageName)).getAbsolutePath();
+        entry.extractedLibDir = new File(libsDir, safe(entry.packageName)).getAbsolutePath();
+    }
+
     /** Builds the game classloader inside a hosted child process without starting an Activity. */
     public boolean prepare(String packageName) throws VMException {
-        if (VMHosting.isDisabled(app)) return false;
+        if (VMHosting.isDisabled(app)) {
+            VMHosting.markStage(app, "PREPARE_SKIPPED_DISABLED");
+            return false;
+        }
         VMRegisteredApp entry = apps.get(packageName == null ? "" : packageName);
-        if (entry == null) return false;
+        if (entry == null) {
+            VMHosting.markStage(app, "PREPARE_NO_ENTRY:" + packageName);
+            return false;
+        }
         File outDex = new File(dexDir, safe(packageName));
         File outLibs = new File(libsDir, safe(packageName));
         mkdir(outDex);
         mkdir(outLibs);
+        mkdir(new File(entry.dataDir));
         String[] apkPaths;
         try {
             List<String> sources = new ArrayList<String>();
@@ -218,19 +256,27 @@ public final class VMCore {
         } catch (Exception e) {
             throw new VMException("LIB_EXTRACT_FAILED", String.valueOf(e.getMessage()));
         }
+        // Preload only real ELF libraries. Packed games ship encrypted payloads
+        // that the guest's own loader decrypts; handing those to the dynamic
+        // linker fails and hides the real stage.
+        VMHosting.markStage(app, VMNativeLibs.preload(outLibs).stage());
         ClassLoader loader = new VMGuestClassLoader(
                 entry.apkClassPath(), outDex.getAbsolutePath(), outLibs.getAbsolutePath(), app.getClassLoader());
         loaders.put(packageName, loader);
         VMHosting.markStage(app, "CLASSLOADER_GUEST_FIRST");
         // Build game Resources and Application before any Activity is
         // substituted. Failures are recorded as a stage, never as a live host.
-        VMGameHost.prepare(app, packageName, apkPaths, loader);
-        return true;
+        return VMGameHost.prepare(app, entry, apkPaths, loader) != null;
     }
 
     public JSONObject launch(String packageName, String activityName) throws VMException {
+        // An explicit launch is a retry: clear the sticky failure flag so a
+        // fixed host is not blocked by an earlier crash, but keep the previous
+        // reason in the stage log so the new attempt is still diagnosable.
         if (VMHosting.isDisabled(app)) {
-            throw new VMException("HOSTING_DISABLED", VMHosting.reason(app));
+            String previous = VMHosting.reason(app);
+            VMHosting.reset(app);
+            VMHosting.markStage(app, "HOSTING_RETRY_AFTER_DISABLED:" + previous);
         }
         VMRegisteredApp entry = apps.get(packageName);
         if (entry == null) throw new VMException("NOT_INSTALLED", "Not installed in VM: " + packageName);
@@ -390,6 +436,7 @@ public final class VMCore {
             } catch (Exception ignored) {
                 entry.label = pkg;
             }
+            fillIdentity(entry, info);
             apps.put(pkg, entry);
             saveRegistry();
             return entry;

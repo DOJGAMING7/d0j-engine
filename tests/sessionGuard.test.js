@@ -49,8 +49,9 @@ test('step 7 watchdog auto-closes and clears every in-window layer', () => {
   const settings = read('src/screens/Settings.jsx')
   const manifest = read('android/app/src/main/AndroidManifest.xml')
 
-  assert.ok(service.includes('gameExited()'))
+  assert.ok(service.includes('sessionVerdict()'))
   assert.ok(service.includes('stopSessionInternal("GAME_EXITED")'))
+  assert.ok(service.includes('stopSessionInternal("HOSTED_EXTERNALLY")'))
   assert.ok(service.includes('onTaskRemoved'))
   assert.ok(service.includes('D0JGameHud.pushLines(this, "{}")'))
   assert.ok(service.includes('notifySessionEnded'))

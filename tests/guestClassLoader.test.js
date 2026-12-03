@@ -32,8 +32,12 @@ test('both prepare and launch use the guest-first loader', () => {
 test("the game's manifest theme is applied before Activity.attach", () => {
   const host = read(vmDir + 'VMGameHost.java')
   assert.match(host, /public static void applyThemeBeforeAttach\(Activity activity, String packageName,/)
-  assert.match(host, /getActivityInfo\(\s*new ComponentName\(prepared\.packageName, target\)/)
-  assert.match(host, /getApplicationInfo\(prepared\.packageName, 0\)/)
+  // The theme must come from the APK archive, never from PackageManager:
+  // a standalone APK has no installed record and that lookup throws.
+  assert.match(host, /Integer mapped = prepared\.activityThemes\.get\(target\)/)
+  assert.match(host, /prepared\.info\.theme/)
+  assert.ok(!host.includes('getActivityInfo('), 'no PackageManager activity lookup for an archive APK')
+  assert.ok(!host.includes('getApplicationInfo(prepared.packageName'), 'no PackageManager app lookup for an archive APK')
   assert.match(host, /setField\(activity, "mBase", wrap\(prepared, report\)\)/)
   assert.match(host, /activity\.setTheme\(theme\)/)
   assert.match(host, /THEME_TEMP_BASE_SET/)

@@ -1,4 +1,4 @@
-export const TARGET_BUILD = '56.34.0'
+export const TARGET_BUILD = '56.36.1'
 
 export const GAME_PACKAGES = {
   eightBallPool: 'com.miniclip.eightballpool',
@@ -7,7 +7,7 @@ export const GAME_PACKAGES = {
 }
 
 export const SUPPORTED_GAMES = [
-  { id: 'eightBallPool', name: '8 BALL POOL', packageName: GAME_PACKAGES.eightBallPool, badge: 'TARGET', note: '56.34.0 · main client' },
+  { id: 'eightBallPool', name: '8 BALL POOL', packageName: GAME_PACKAGES.eightBallPool, badge: 'TARGET', note: '56.36.1 · 4097 · in-window host' },
   { id: 'carromPool', name: 'CARROM POOL', packageName: GAME_PACKAGES.carromPool, badge: 'READY', note: 'launcher profile' },
   { id: 'soccerStars', name: 'SOCCER STARS', packageName: GAME_PACKAGES.soccerStars, badge: 'READY', note: 'launcher profile' }
 ]
@@ -49,9 +49,9 @@ export const DEFAULT_CONFIG = {
   topSpin: 0,
   // Session/UX
   sessionActive: false,
-  // In-window hosting is attempted so the floating mod menu can be attached
-  // to the game Activity. If it is not stable, START SESSION falls back to an
-  // honest external launch without claiming a live hosted game.
+  // In-window hosting is the only launch path: the game must run inside our
+  // own :pN process so /proc/self/mem is readable without root. A host failure
+  // is reported in Settings, never replaced by an external launch.
   inWindowHosting: true,
   notificationsEnabled: true,
   tempNotifications: true,

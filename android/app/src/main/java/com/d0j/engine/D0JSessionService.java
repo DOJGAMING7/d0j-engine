@@ -50,10 +50,17 @@ public class D0JSessionService extends Service {
                 stopSessionInternal("SESSION_FLAG_CLEARED");
                 return;
             }
-            if (gameExited()) {
+            String verdict = sessionVerdict();
+            if ("GAME_EXITED".equals(verdict) || "HOSTED_EXTERNALLY".equals(verdict)) {
                 gameExitTicks += 1;
                 if (gameExitTicks >= 2) {
-                    stopSessionInternal("GAME_EXITED");
+                    if ("HOSTED_EXTERNALLY".equals(verdict)) {
+                        com.d0j.engine.vm.VMHosting.markStage(
+                                D0JSessionService.this, "SESSION_STOP:HOSTED_EXTERNALLY");
+                        stopSessionInternal("HOSTED_EXTERNALLY");
+                    } else {
+                        stopSessionInternal("GAME_EXITED");
+                    }
                     return;
                 }
             } else {
@@ -225,21 +232,20 @@ public class D0JSessionService extends Service {
         } catch (Exception ignored) { }
     }
 
-    private boolean gameExited() {
+    private String sessionVerdict() {
         try {
             Bundle args = new Bundle();
             args.putString("op", "sessionWatch");
             Bundle response = getContentResolver().call(
                     com.d0j.engine.vm.SystemCallProvider.uri(this),
                     com.d0j.engine.vm.SystemCallProvider.METHOD, null, args);
-            if (response == null) return false;
+            if (response == null) return "";
             String json = response.getString("json", "");
-            if (json == null || json.trim().isEmpty()) return false;
+            if (json == null || json.trim().isEmpty()) return "";
             org.json.JSONObject value = new org.json.JSONObject(json);
-            String verdict = value.optString("verdict", "UNKNOWN");
-            return "GAME_EXITED".equals(verdict);
+            return value.optString("verdict", "UNKNOWN");
         } catch (Exception ignored) {
-            return false;
+            return "";
         }
     }
 

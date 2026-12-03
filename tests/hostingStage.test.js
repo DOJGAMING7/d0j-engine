@@ -27,7 +27,7 @@ test('game Resources and Application are built from the installed APKs', () => {
 
 test('preparation runs before substitution and records each stage', () => {
   const core = read(vmDir + 'VMCore.java')
-  assert.match(core, /VMGameHost\.prepare\(app, packageName, apkPaths, loader\)/)
+  assert.match(core, /VMGameHost\.prepare\(app, entry, apkPaths, loader\)/)
 
   const host = read(vmDir + 'VMGameHost.java')
   assert.match(host, /RESOURCES_OK/)

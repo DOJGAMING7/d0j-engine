@@ -168,7 +168,7 @@ test('the GMS shortcut identity mismatch is non-fatal and keeps hosting alive', 
 test('host context reports our package identity so GMS stops mismatching', () => {
   const host = read(vmDir + 'VMGameHost.java')
   assert.match(host, /public final String hostPackageName/)
-  assert.match(host, /host\.getPackageName\(\), packageName, info, loader, resources\)/)
+  assert.match(host, /host\.getPackageName\(\), packageName, info, loader, resources,/)
   assert.match(host, /prepared\.hostPackageName, prepared\.packageName, prepared\.info/)
   assert.match(host, /@Override public String getPackageName\(\) \{ return hostPackageName; \}/)
   assert.match(host, /@Override public ApplicationInfo getApplicationInfo\(\) \{ return info; \}/)

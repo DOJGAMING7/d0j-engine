@@ -5,7 +5,7 @@ export function shouldCloseSession(session, watch) {
   if (session?.sessionActive === false) return true
   if (session?.sessionActive === undefined && session?.active === false) return true
   const verdict = String(watch?.verdict || watch?.state || '').toUpperCase()
-  return verdict === 'GAME_EXITED' || verdict === 'SESSION_ENDED'
+  return verdict === 'GAME_EXITED' || verdict === 'SESSION_ENDED' || verdict === 'HOSTED_EXTERNALLY'
 }
 
 export function guardSummary(watch) {

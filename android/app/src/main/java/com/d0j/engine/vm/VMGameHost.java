@@ -13,6 +13,7 @@ import android.content.res.Resources;
 import android.view.ContextThemeWrapper;
 import android.view.LayoutInflater;
 
+import java.io.File;
 import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.lang.reflect.Constructor;
@@ -39,11 +40,12 @@ public final class VMGameHost {
         public final Context context;
         public final ApplicationInfo info;
         public final ClassLoader loader;
+        public final Map<String, Integer> activityThemes;
         public final String stages;
 
         private Prepared(String packageName, String hostPackageName, Resources resources,
                          Application application, Context context, ApplicationInfo info,
-                         ClassLoader loader, String stages) {
+                         ClassLoader loader, Map<String, Integer> activityThemes, String stages) {
             this.packageName = packageName;
             this.hostPackageName = hostPackageName;
             this.resources = resources;
@@ -51,6 +53,7 @@ public final class VMGameHost {
             this.context = context;
             this.info = info;
             this.loader = loader;
+            this.activityThemes = activityThemes;
             this.stages = stages;
         }
     }
@@ -60,11 +63,15 @@ public final class VMGameHost {
         return packageName == null ? null : PREPARED.get(packageName);
     }
 
-    public static Prepared prepare(Context host, String packageName, String[] apkPaths, ClassLoader loader) {
+    public static Prepared prepare(Context host, VMRegisteredApp entry, String[] apkPaths, ClassLoader loader) {
+        String packageName = entry == null ? "" : entry.packageName;
         StringBuilder stages = new StringBuilder("HOST_PREPARE_START");
         try {
-            ApplicationInfo info = host.getPackageManager().getApplicationInfo(packageName, 0);
-            stages.append("|PACKAGE_INFO_OK");
+            // A standalone APK has no PackageManager record. Build the identity
+            // from the archive entry instead of getApplicationInfo(pkg), which
+            // throws NameNotFoundException for a non-installed game.
+            ApplicationInfo info = buildApplicationInfo(host, entry);
+            stages.append("|PACKAGE_INFO_FROM_ARCHIVE");
 
             // The framework builds Resources from ALL installed APK paths
             // (base + splits) with exactly the IDs the game was compiled
@@ -93,11 +100,14 @@ public final class VMGameHost {
 
             GameContext context = new GameContext(
                     gameContext == null ? host : gameContext,
-                    host.getPackageName(), packageName, info, loader, resources);
+                    host.getPackageName(), packageName, info, loader, resources,
+                    entry == null ? null : entry.dataDir);
             Application application = buildApplication(info, loader, context, stages);
             context.application = application;
             Prepared prepared = new Prepared(packageName, host.getPackageName(), resources,
-                    application, context, info, loader, stages + "|HOST_PREPARE_OK");
+                    application, context, info, loader,
+                    entry == null ? new java.util.concurrent.ConcurrentHashMap<String, Integer>()
+                            : entry.activityThemes, stages + "|HOST_PREPARE_OK");
             PREPARED.put(packageName, prepared);
             VMHosting.markStage(host, prepared.stages);
             return prepared;
@@ -107,6 +117,31 @@ public final class VMGameHost {
             VMHosting.markError(host, "HOST_PREPARE_FAIL\n" + stack(e));
             return null;
         }
+    }
+
+    /** Identity the framework would have read from PackageManager. */
+    private static ApplicationInfo buildApplicationInfo(Context host, VMRegisteredApp entry) {
+        ApplicationInfo info = new ApplicationInfo();
+        if (entry == null) return info;
+        info.packageName = entry.packageName;
+        info.sourceDir = entry.apkPath;
+        info.publicSourceDir = entry.apkPath;
+        if (!entry.splitApkPaths.isEmpty()) {
+            info.splitSourceDirs = entry.splitApkPaths.toArray(new String[0]);
+        }
+        info.nativeLibraryDir = entry.extractedLibDir;
+        info.dataDir = entry.dataDir;
+        info.className = entry.applicationClass;
+        info.theme = entry.applicationTheme;
+        info.uid = android.os.Process.myUid();
+        info.enabled = true;
+        info.targetSdkVersion = entry.targetSdk;
+        if (android.os.Build.VERSION.SDK_INT >= 24) info.minSdkVersion = entry.minSdk;
+        info.processName = entry.packageName;
+        try {
+            info.nonLocalizedLabel = entry.label;
+        } catch (Throwable ignored) { }
+        return info;
     }
 
     /**
@@ -171,7 +206,7 @@ public final class VMGameHost {
         GameContext context = new GameContext(
                 base == null ? prepared.context : base,
                 prepared.hostPackageName, prepared.packageName, prepared.info,
-                prepared.loader, prepared.resources);
+                prepared.loader, prepared.resources, prepared.info.dataDir);
         context.application = prepared.application;
         return context;
     }
@@ -250,15 +285,10 @@ public final class VMGameHost {
         int theme = 0;
         try {
             if (target != null && !target.trim().isEmpty()) {
-                ActivityInfo info = prepared.context.getPackageManager().getActivityInfo(
-                        new ComponentName(prepared.packageName, target), 0);
-                if (info != null) theme = info.theme;
+                Integer mapped = prepared.activityThemes.get(target);
+                if (mapped != null) theme = mapped.intValue();
             }
-            if (theme == 0) {
-                ApplicationInfo app = prepared.context.getPackageManager()
-                        .getApplicationInfo(prepared.packageName, 0);
-                if (app != null) theme = app.theme;
-            }
+            if (theme == 0 && prepared.info != null) theme = prepared.info.theme;
         } catch (Throwable ignored) { }
         return theme;
     }
@@ -388,9 +418,11 @@ public final class VMGameHost {
     /** Minimal game-aware context. Our own PM is read-only and stays untouched. */
     private static final class GameContext extends ContextWrapper {
         private final String hostPackageName;
+        private final String gamePackageName;
         private final ApplicationInfo info;
         private final ClassLoader loader;
         private final Resources resources;
+        private final File dataDir;
         private Application application;
         private Resources.Theme theme;
         private Context themedContext;
@@ -398,15 +430,22 @@ public final class VMGameHost {
         void setThemedContext(Context context) { this.themedContext = context; }
 
         GameContext(Context base, String hostPackageName, String gamePackageName,
-                    ApplicationInfo info, ClassLoader loader, Resources resources) {
+                    ApplicationInfo info, ClassLoader loader, Resources resources, String dataDir) {
             super(base);
             // Binder sees our UID, so every system/GMS package query must use
-            // our package name. Game resources and classes stay untouched.
+            // our package name. Game resources and classes stay untouched;
+            // getApplicationInfo() still reports the game identity because the
+            // framework reads it directly, not through Binder.
             this.hostPackageName = hostPackageName;
+            this.gamePackageName = gamePackageName == null ? "" : gamePackageName;
             this.info = info;
             this.loader = loader;
             this.resources = resources;
+            this.dataDir = dataDir == null || dataDir.trim().isEmpty() ? null : new File(dataDir);
         }
+
+        /** Game identity for callers inside the guest (never for Binder). */
+        public String gamePackageName() { return gamePackageName; }
 
         @Override public Resources getResources() { return resources; }
         @Override public Resources.Theme getTheme() {
@@ -417,6 +456,24 @@ public final class VMGameHost {
         @Override public ApplicationInfo getApplicationInfo() { return info; }
         @Override public ClassLoader getClassLoader() { return loader; }
         @Override public Context getApplicationContext() { return application == null ? this : application; }
+
+        @Override public File getDataDir() {
+            return dataDir == null ? super.getDataDir() : dataDir;
+        }
+
+        @Override public File getFilesDir() {
+            if (dataDir == null) return super.getFilesDir();
+            File dir = new File(dataDir, "files");
+            if (!dir.isDirectory()) dir.mkdirs();
+            return dir;
+        }
+
+        @Override public File getCacheDir() {
+            if (dataDir == null) return super.getCacheDir();
+            File dir = new File(dataDir, "cache");
+            if (!dir.isDirectory()) dir.mkdirs();
+            return dir;
+        }
 
         /** Bind inflation to this context so IDs resolve against the game table. */
         @Override public Object getSystemService(String name) {
