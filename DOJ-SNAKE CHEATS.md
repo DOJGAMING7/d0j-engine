@@ -569,6 +569,7 @@ The user chose `8bp_test.apk` = 56.36.1 (4097). The older APK is only reference.
 | 2026-12-03 | `75f5a5c` | archive identity, ELF preload, retry reset, no external panel, external detection, auto-kill, Settings log | code complete, not in-game |
 | 2026-12-03 | `aa343d8` | auto-attach hook on explicit launch | code complete, not in-game |
 | 2026-12-03 | CI `47106760483` / `v2.1.0-62` | CI build of `aa343d8` | success |
+| 2026-12-03 | `21f76fa` | add this project bible + README pointer | docs only |
 | _next_ |  |  |  |
 
 ---
@@ -579,7 +580,8 @@ The user chose `8bp_test.apk` = 56.36.1 (4097). The older APK is only reference.
 - Target: `com.miniclip.eightballpool` **56.36.1 (4097)**
 - Local repo: `/data/user/0/ai.antigem/files/home/projects/d0j-engine`
 - Branch: `build1/vm-host`
-- HEAD at doc creation: `aa343d8`
+- Code HEAD for the built APK: `aa343d8`
+- Docs commit: `21f76fa`
 - CI APK SHA-256: `e706ba629cb60c9d68f4c6eca312168279a21d8e057aa95badc9d8f36a4afb88`
 - Local APK SHA-256: `3a50435c0fa066bdc29b16c675eec6c7dee37570c37d3c211b9ca2403efb732b`
 - Tests: **113 pass, 0 fail**
