@@ -171,8 +171,12 @@ version is **2.6.0 (34)**).
 
 | Path | Source | SHA-256 |
 |---|---|---|
-| `/sdcard/Download/d0j-build1-ci.apk` | CI artifact, commit `aa343d8` | `e706ba629cb60c9d68f4c6eca312168279a21d8e057aa95badc9d8f36a4afb88` |
-| `/sdcard/Download/d0j-build1-vmhost.apk` | local bench build, same commit | `3a50435c0fa066bdc29b16c675eec6c7dee37570c37d3c211b9ca2403efb732b` |
+| `/sdcard/Download/d0j-home-vm.apk` | CI artifact, commit `95cc833`, **v2.7.0 (35)**, Home one-tap launch | `f527addb7a1b2eaf18ec0bcfadd46e9d65a7925340adeee19a7d681c0ba22757` |
+| `/sdcard/Download/d0j-build1-ci.apk` | CI artifact, commit `aa343d8`, v2.6.0 (34), settings-only launch | `e706ba629cb60c9d68f4c6eca312168279a21d8e057aa95badc9d8f36a4afb88` |
+| `/sdcard/Download/d0j-build1-vmhost.apk` | local bench build of `aa343d8` | `3a50435c0fa066bdc29b16c675eec6c7dee37570c37d3c211b9ca2403efb732b` |
+| Local build of `95cc833` | `android/app/build/outputs/apk/debug/app-debug.apk` | `92ddf26f1bd519bac59dbb6528b96de00fcb840af91977937a836af8739881c9` |
+
+Download the current one: https://github.com/DOJGAMING7/d0j-engine/releases/download/v2.1.0-63/D0J-ENGINE-V1.apk
 
 Both are debug-signed with the repo's committed D0J debug key:
 `C=US, O=D0J EnGine, CN=D0J EnGine`, SHA-256
@@ -589,20 +593,21 @@ The user chose `8bp_test.apk` = 56.36.1 (4097). The older APK is only reference.
 | 2026-12-03 | CI `47106760483` / `v2.1.0-62` | CI build of `aa343d8` | success |
 | 2026-12-03 | `21f76fa` | add this project bible + README pointer | docs only |
 | 2026-12-03 | _home-launch commit_ | Home one-tap VM launch (import once → attach → `vmLaunch`), v2.7.0 (35) | code complete, not in-game |
+| 2026-12-03 | `95cc833` | Home one-tap VM launch, v2.7.0 (35) | code complete, not in-game |
+| 2026-12-03 | CI `47110315949` / `v2.1.0-63` | CI build of `95cc833` | success |
 | _next_ |  |  |  |
 
 ---
 
 ## 19. Integrity facts
 
-- App: `com.d0j.engine` **2.6.0 (34)**
+- App: `com.d0j.engine` **2.7.0 (35)**
 - Target: `com.miniclip.eightballpool` **56.36.1 (4097)**
 - Local repo: `/data/user/0/ai.antigem/files/home/projects/d0j-engine`
 - Branch: `build1/vm-host`
-- Code HEAD for the built APK: `aa343d8`
-- Docs commit: `21f76fa`
-- CI APK SHA-256: `e706ba629cb60c9d68f4c6eca312168279a21d8e057aa95badc9d8f36a4afb88`
-- Local APK SHA-256: `3a50435c0fa066bdc29b16c675eec6c7dee37570c37d3c211b9ca2403efb732b`
+- Code HEAD for the built APK: `95cc833`
+- CI APK (current, v2.1.0-63): `f527addb7a1b2eaf18ec0bcfadd46e9d65a7925340adeee19a7d681c0ba22757`
+- Local APK (same commit): `92ddf26f1bd519bac59dbb6528b96de00fcb840af91977937a836af8739881c9`
 - Tests: **113 pass, 0 fail**
 - In-game: **not verified**
 
@@ -610,4 +615,4 @@ The user chose `8bp_test.apk` = 56.36.1 (4097). The older APK is only reference.
 
 ## 20. One-line message to paste if the chat breaks
 
-> Read `/data/user/0/ai.antigem/files/home/projects/d0j-engine/DOJ-SNAKE CHEATS.md` (and `docs/BUILD1.md`), then continue Build 1 from §15. Do not re-search the repo first. Do not patch the APK, do not launch externally, do not invent offsets.
+> Read `/data/user/0/ai.antigem/files/home/projects/d0j-engine/DOJ-SNAKE CHEATS.md` (and `docs/BUILD1.md`), then continue Build 1 from §15. Do not re-search the repo first. Do not patch the APK, do not launch externally, do not invent offsets. The current APK is v2.7.0 (35), commit `95cc833`, release `v2.1.0-63`.
