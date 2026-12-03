@@ -31,6 +31,7 @@ export default function Home({
   onStopLiveAuto,
   onPlay,
   onStartSession,
+  onLaunchVm,
   onStop,
   onOpenTable,
   onRequestNotifications,
@@ -73,11 +74,12 @@ export default function Home({
         <div className="sg-hero-copy">
           <span className="sg-hero-kicker">LOCAL SESSION CLIENT</span>
           <SnakeLogo className="sg-hero-logo" />
-          <p>Local table trainer with a floating mod menu · no official game launch</p>
-          <button className="sg-hero-btn" onClick={() => onStartSession()}>
-            <Icon name="play" size={16} /> START TRAINER
+          <p>In-window 8BP host with a floating mod menu · no external launch</p>
+          <button className="sg-hero-btn" onClick={() => onLaunchVm()}>
+            <Icon name="play" size={16} /> OPEN 8 BALL POOL
           </button>
-          <span className="sg-hero-note">LOCAL PREVIEW · SIMULATED</span>
+          <span className="sg-hero-note">IN-WINDOW VM · {TARGET_BUILD}</span>
+          <button className="sg-hero-sub" onClick={() => onStartSession()}>START TRAINER · LOCAL PREVIEW · SIMULATED</button>
         </div>
         <div className="sg-hero-balls" aria-hidden="true">
           <span className="sg-ball sg-ball-8">8</span>
@@ -134,7 +136,7 @@ export default function Home({
           runningLineScript={runningLineScript}
           onClose={() => setMenuOpen(false)}
           onPlay={onPlay}
-          onStartSession={() => onStartSession()}
+          onStartSession={() => onLaunchVm()}
           onRunScript={onRunScript}
           onStop={onStop}
           onOpenTable={() => { setMenuOpen(false); onOpenTable() }}

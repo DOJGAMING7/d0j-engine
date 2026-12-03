@@ -1,7 +1,7 @@
 # DOJ SNAKE CHEATS — Project Bible & Handoff
 
 **Canonical location:** repo root of `DOJGAMING7/d0j-engine`
-**Last updated:** 2026-12-03 (after Build 1 host patch, commit `aa343d8`)
+**Last updated:** 2026-12-03 (Home one-tap VM launch, v2.7.0 / 35)
 **Build 1 status:** code complete for steps 1–3, **not verified in-game yet** (no device attached to the bench).
 **If the chat glitched:** read this file top to bottom, then continue from **§15 Next actions**. Do not re-search the repo before reading §8 and §16.
 
@@ -9,13 +9,14 @@
 
 ## 0. TL;DR for a human in a hurry
 
-- The app is `com.d0j.engine`, version **2.6.0 (34)**.
+- The app is `com.d0j.engine`, version **2.7.0 (35)**.
 - The game target is `com.miniclip.eightballpool` **56.36.1 (4097)**, APK at `/sdcard/Download/8bp_test.apk`.
 - The game is **not installed** on the phone. Only Carrom Disc Pool 19.7.0 is.
 - The client must host 8BP **inside its own process** (`:p0`…`:p3`), never launch it externally.
 - The old host path failed because it asked PackageManager for an app that was not installed, then fell back to an external launch.
 - That path is removed. The host now builds identity from the APK archive, preloads only real ELF libraries, logs every stage, and shows a failure instead of redirecting.
-- Install `/sdcard/Download/d0j-build1-ci.apk`, Settings → VM → Pick + Install APK → Launch 8BP in VM, then copy the log.
+- **Home is the launcher now:** the main button **OPEN 8 BALL POOL** imports `8bp_test.apk` once, then hosts it in `:pN`. Settings is diagnostics, not the normal flow.
+- Install `/sdcard/Download/d0j-home-vm.apk`, open it, press **OPEN 8 BALL POOL**, then copy the log if it stops.
 - Steps 4 (runtime self-patch) and 5 (brain URL) are **not started**.
 
 ---
@@ -194,6 +195,11 @@ Both are debug-signed with the repo's committed D0J debug key:
 "Done in code" means it compiles and the static tests pass. It does **not** mean the game
 reached its table. Only the on-device stage log proves that.
 
+**v2.7.0 entry point:** step 1 no longer starts in Settings. The Home screen's main button
+(**OPEN 8 BALL POOL**) imports the APK on first use, registers it, attaches the hook and
+calls `vmLaunch` — the game opens inside `:pN` from Home. Settings → VM keeps the manual
+controls and the diagnostics; it is not the normal path anymore.
+
 ---
 
 ## 8. Exact changes made (file by file)
@@ -202,6 +208,18 @@ reached its table. Only the on-device stage log proves that.
 Added `applicationClass`, `applicationTheme`, `targetSdk`, `minSdk`, `primaryCpuAbi`,
 `dataDir`, `extractedLibDir`, `activityThemes`, plus JSON round-trip for all of them.
 This is the archive identity the host now carries.
+
+### `src/screens/Home.jsx` + `src/App.jsx` (v2.7.0 one-tap launch)
+- Hero primary button is **OPEN 8 BALL POOL**; it calls `launchVmFromHome()` in `App.jsx`.
+- `launchVmFromHome()` checks `vmList()` for `com.miniclip.eightballpool`; if absent it opens
+  the system picker once, calls `vmInstall(path)`, then `vmAttach()` (best effort) and
+  `vmLaunch(pkg, '')`.
+- It never calls `native.launchGame()`. No external-launch fallback exists.
+- The local simulator stays available as the small **START TRAINER · LOCAL PREVIEW · SIMULATED**
+  link under the hero, and the `LAUNCH 8BP` button inside the mod menu now routes to the
+  same VM launch.
+- Status line reports the VM result (`HOSTING`, `LAUNCH_FAILED`, etc.) instead of silently
+  switching to the trainer.
 
 ### `VMCore.java`
 - `fillIdentity()` copies Application/Activity info from the archive `PackageInfo`.
@@ -367,26 +385,26 @@ gh run download <run-id> -n D0J-ENGINE-V1 -D <dir>
 
 ## 11. How to test on the phone (do this in order)
 
-1. Install `/sdcard/Download/d0j-build1-ci.apk`.
+1. Install `/sdcard/Download/d0j-home-vm.apk`.
    Use the system installer or `adb install -r` if ADB is connected.
-2. Open the app.
-3. Go to **Settings → VM**.
-4. Press **Attach** once. Check Framework hooks; if `inst=ATTACHED` you are good.
-   (Launch also auto-attaches now, so this is optional.)
-5. Press **Pick + Install APK** and choose `8bp_test.apk`.
+2. Open the app. You land on **Home**.
+3. Press **OPEN 8 BALL POOL**.
+4. First time only: the system file picker opens. Choose `8bp_test.apk`.
    The picker copies it into app-private storage; a typed `/sdcard/...` path will not work
    on Android 11+ due to scoped storage.
-6. Confirm:
-   - `Registered: 1`
-   - Auto activity = `com.miniclip.eightballpool.EightBallPoolActivity`
-7. Press **Launch 8BP in VM**.
-8. If the game does not appear, go to **Diagnostics**, press **COPY CLIENT + VM LOG**,
-   and send that text.
+5. After the import, the app attaches the hook and launches the game inside `:pN` by itself.
+6. Every later press of **OPEN 8 BALL POOL** skips the picker and goes straight to the host.
+7. If the game does not appear, go to **Settings → Diagnostics**, press
+   **COPY CLIENT + VM LOG**, and send that text.
+
+Manual controls still exist in **Settings → VM** (Attach, Pick + Install, Launch, Reset
+hosting retry) if the one-tap path needs to be inspected.
 
 What success looks like: the 8BP loading screen appears inside the D0J window, the stage log
 contains `GAME_ONCREATE_OK`, and the process list shows the game running in `:pN`.
 
-What failure looks like: the panel stays, with a reason and stage. That is the data we need.
+What failure looks like: the Home status line reports the VM code, or the panel shows a
+reason and stage. That is the data we need.
 
 ---
 
@@ -466,7 +484,7 @@ endpoint. The user supplies the URL.
 
 ## 15. Next actions (strict order)
 
-1. **User test:** install the CI APK, pick `8bp_test.apk`, Launch in VM.
+1. **User test:** install the new APK, press **OPEN 8 BALL POOL** on Home, pick `8bp_test.apk` once.
 2. **Capture the log:** Settings → Diagnostics → COPY CLIENT + VM LOG.
 3. **Classify the first failure stage** using §12.
 4. If `LOAD_FAIL`: fix the linker path first (fd-based `dlopen`/memfd or a permitted lib dir).
@@ -570,6 +588,7 @@ The user chose `8bp_test.apk` = 56.36.1 (4097). The older APK is only reference.
 | 2026-12-03 | `aa343d8` | auto-attach hook on explicit launch | code complete, not in-game |
 | 2026-12-03 | CI `47106760483` / `v2.1.0-62` | CI build of `aa343d8` | success |
 | 2026-12-03 | `21f76fa` | add this project bible + README pointer | docs only |
+| 2026-12-03 | _home-launch commit_ | Home one-tap VM launch (import once → attach → `vmLaunch`), v2.7.0 (35) | code complete, not in-game |
 | _next_ |  |  |  |
 
 ---

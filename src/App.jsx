@@ -7,7 +7,7 @@ import TableDemo from './screens/TableDemo.jsx'
 import { createBridge } from './lib/bridge.js'
 import { getPref, setPref, loadSettings, saveSettings as persistSettings } from './lib/storage.js'
 import { getBundleMeta } from './lib/updater.js'
-import { DEFAULT_CONFIG, normalizeMode } from './lib/config.js'
+import { DEFAULT_CONFIG, GAME_PACKAGES, normalizeMode } from './lib/config.js'
 import { markUnlocked } from './lib/apkPass.js'
 import native from './lib/native.js'
 import { computePrediction, createDefaultTable } from './lib/prediction.js'
@@ -490,6 +490,53 @@ function Main() {
     return { ok: session?.ok !== false, trainer: true, reason: session?.error || null }
   }
 
+  // One-tap host from Home: import the APK only the first time, then always
+  // launch the game inside our own :pN process. There is no installed-game
+  // launch path here; a failure stays visible as a VM stage.
+  const launchVmFromHome = async () => {
+    const pkg = GAME_PACKAGES.eightBallPool
+    pushStatus('starting', 'Opening 8 BALL POOL in VM...')
+    if (native.isNative()) {
+      markUnlocked(true)
+      await native.setUnlocked(true).catch(() => {})
+      const notif = await native.hasNotificationPermission().catch(() => ({ granted: true }))
+      if (notif.granted !== true) {
+        const asked = await native.requestNotificationPermission().catch(() => ({ granted: false }))
+        if (asked?.granted !== true) say('Notification permission not granted · host log still writes to Settings', 'starting')
+      }
+    }
+
+    const listing = await native.vmList().catch(() => ({ apps: [] }))
+    let installed = (listing?.apps || []).some(app => app?.packageName === pkg)
+    if (!installed) {
+      say('8BP not imported yet · pick 8bp_test.apk once', 'starting')
+      const picked = await native.pickApk().catch(e => ({ ok: false, error: String(e?.message || e) }))
+      if (!picked?.ok || !picked.path) {
+        say(`VM: APK import cancelled · ${picked?.error || picked?.reason || 'no file'}`, 'error')
+        return { ok: false, reason: 'APK_NOT_PICKED' }
+      }
+      const install = await native.vmInstall(picked.path).catch(e => ({ ok: false, error: String(e?.message || e) }))
+      if (!install?.ok) {
+        say(`VM: install failed · ${install?.code || install?.error || install?.reason || 'unknown'}`, 'error')
+        return { ok: false, reason: install?.code || 'INSTALL_FAILED' }
+      }
+      installed = true
+      say('8BP imported · registered in VM', 'ready')
+    }
+
+    // launch() auto-attaches the framework hook when the runtime is not ready.
+    await native.vmAttach().catch(() => ({}))
+    const res = await native.vmLaunch(pkg, '').catch(e => ({ ok: false, message: String(e?.message || e) }))
+    if (res?.ok) {
+      setConfigState(prev => ({ ...prev, sessionActive: true }))
+      say(`VM: ${res.state || 'HOSTING'} · ${res.reason || 'game Activity inside :pN'}`, 'ready')
+    } else {
+      say(`VM: ${res?.code || 'LAUNCH_FAILED'} · ${res?.reason || res?.message || 'copy the log in Settings'}`, 'error')
+    }
+    await refreshNativeStatus()
+    return res
+  }
+
   const requestNotifications = async () => {
     const res = await native.requestNotificationPermission()
     setNativeStatus(prev => ({ ...prev, notifications: res?.granted === true }))
@@ -586,7 +633,7 @@ function Main() {
     if (command === 'auto play on' || command === 'auto play off') handlers.handlePlay?.(command.endsWith('on'))
     else if (command === 'auto queue on' || command === 'auto queue off') handlers.setAutoQueue?.(command.endsWith('on'))
     else if (command === 'play' || command === 'toggleAutoPlay') handlers.handlePlay?.()
-    else if (command === 'start' || command === 'launch8bp') handlers.startSession?.()
+    else if (command === 'start' || command === 'launch8bp') handlers.launchVmFromHome?.()
     else if (command === 'autoplay') handlers.runRatimoda?.()
     else if (command === 'stop') handlers.handleStop?.()
     else if (command === 'runTest') handlers.runQuickTest?.('overlay')
@@ -608,7 +655,7 @@ function Main() {
     else if (command === 'openTable') { setTab('table'); native.openApp() }
   }
 
-  handlersRef.current = { handlePlay, setAutoQueue, startSession, runRatimoda, runLineTest, runLiveLines, startLiveOverlay, stopLiveOverlay, startLiveAuto, stopLiveAuto, attachInput, handleStop, runQuickTest, reportSessionGuard, reportVmStatus, startVmHost, attachVmHooks, reportVmHooks, requestNotifications, requestUsage }
+  handlersRef.current = { handlePlay, setAutoQueue, startSession, launchVmFromHome, runRatimoda, runLineTest, runLiveLines, startLiveOverlay, stopLiveOverlay, startLiveAuto, stopLiveAuto, attachInput, handleStop, runQuickTest, reportSessionGuard, reportVmStatus, startVmHost, attachVmHooks, reportVmHooks, requestNotifications, requestUsage }
 
   useEffect(() => {
     const stored = getPref('config', {})
@@ -788,6 +835,7 @@ function Main() {
       onStopLiveAuto={stopLiveAuto}
       onPlay={handlePlay}
       onStartSession={startSession}
+      onLaunchVm={launchVmFromHome}
       onStop={handleStop}
       onOpenTable={() => setTab('table')}
       onRequestNotifications={requestNotifications}

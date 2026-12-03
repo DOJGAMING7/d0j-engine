@@ -3,6 +3,16 @@
 Target: `/sdcard/Download/8bp_test.apk`
 `com.miniclip.eightballpool` 56.36.1 (4097), arm64-v8a, Android 17, non-rooted.
 
+## v2.7.0: Home is the launcher
+
+The Home hero button **OPEN 8 BALL POOL** now runs the host directly:
+`vmList()` → if missing, system picker + `vmInstall()` → `vmAttach()` →
+`vmLaunch(pkg, '')`. First use imports the APK once; later presses go straight into
+`:pN`. The mod menu's **LAUNCH 8BP** uses the same path. `native.launchGame()` is
+still not called anywhere, so there is no external fallback. The local simulator
+remains behind **START TRAINER · LOCAL PREVIEW · SIMULATED**. Settings → VM keeps the
+manual buttons and diagnostics.
+
 ## Rule
 
 The game runs inside our own `:pN` process. Nothing is redirected to the

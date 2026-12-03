@@ -72,19 +72,25 @@ test('the UI keeps the local trainer and never claims a live hosted game', () =>
   assert.ok(settings.includes('Reset hosting retry'))
 })
 
-test('START TRAINER keeps the official game untouched', () => {
+test('Home launches the in-window VM and never the installed game', () => {
   const config = read('src/lib/config.js')
   assert.match(config, /inWindowHosting: true/)
 
   const app = read('src/App.jsx')
   assert.match(app, /com\.d0j\.engine\.trainer/)
   assert.match(app, /native\.startSession\(\{ packageName: pkg, launchGame: false \}\)/)
-  assert.ok(!app.includes('native.vmLaunch('))
+  // Home drives the VM: import once, then host inside :pN.
+  assert.ok(app.includes('native.vmLaunch('))
+  assert.ok(app.includes('native.vmInstall('))
+  assert.ok(app.includes('native.pickApk('))
+  // The installed game is never launched externally, even as a fallback.
   assert.ok(!app.includes('native.launchGame('))
   assert.match(app, /LOCAL PREVIEW · SIMULATED/)
 
   const home = read('src/screens/Home.jsx')
   assert.match(home, /floating mod menu/)
+  assert.match(home, /OPEN 8 BALL POOL/)
+  assert.match(home, /onLaunchVm/)
 })
 
 test('hosting retry can be re-enabled without reinstalling', () => {
