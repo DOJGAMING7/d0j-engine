@@ -174,6 +174,7 @@ CI release tags are cosmetic (`v3.1.0-<run>`); ignore them and use the app's V3 
 |---|---|---|
 | `/sdcard/Download/d0j-v3.apk` | V3 bench build | `e55a4ee8c9ee6754efa1c12e8cc3f4bfa0ddcc0f9b09540f59a0b3d779fb6720` |
 | `/sdcard/Download/d0j-v2.apk` | V2 bench build, commit `561cae3` | `4c491e4b6480bcb80dc5e5859c0e36c75e62a5dd0867438bde58c73bb86057d8` |
+| GitHub release `v3.1.0-67` | CI build, commit `441fc01` | `9c65d7d6fc0b007a172c2d3c821ddf0e1d608e1f02b8a0d22090a314f2ca5f80` |
 | GitHub release `v2.1.0-66` | CI build, commit `561cae3` | `a6bf74bed8896af30a72dd93c5f0f40a395f98b796a8b7d0abb97c02a1c36920` |
 | `/sdcard/Download/d0j-home-vm.apk` | old CI artifact `95cc833`, v2.7.0 (35) | `f527addb7a1b2eaf18ec0bcfadd46e9d65a7925340adeee19a7d681c0ba22757` |
 
@@ -648,7 +649,7 @@ The user chose `8bp_test.apk` = 56.36.1 (4097). The older APK is only reference.
 | 2026-12-04 | _V1 commit_ | logs-only Settings (VM logs + client logs), cheat-response URL (`src/lib/brain.js`), V1 naming `1.0.0-v1` (36) (renamed to V2 later), Home/ModMenu cleanup | superseded by V2 |
 | 2026-12-04 | `561cae3` | V2 rename `2.0.0-v2` (37): BUILD_LABEL, app label, artifact name, tests, docs | CI green, not in-game |
 | 2026-12-04 | CI `47271048775` / `v2.1.0-66` | CI build of `561cae3`, asset `D0J-ENGINE-V2.apk` | success |
-| 2026-12-04 | V3 | `3.0.0-v3` (38): stop host `System.load` of `libloader.so`, stage markers around proxy attach/prepare/class load/onCreate | code complete, not in-game |
+| 2026-12-04 | V3 `441fc01` | `3.0.0-v3` (38): stop host `System.load` of `libloader.so`, stage markers around proxy attach/prepare/class load/onCreate | CI green (`47272613057`), not in-game |
 
 ---
 
@@ -658,8 +659,9 @@ The user chose `8bp_test.apk` = 56.36.1 (4097). The older APK is only reference.
 - Target: `com.miniclip.eightballpool` **56.36.1 (4097)**
 - Local repo: `/data/user/0/ai.antigem/files/home/projects/d0j-engine`
 - Branch: `build1/simple`
-- Code HEAD for the built APK: pending commit (V3)
+- Code HEAD for the built APK: `441fc01`
 - Bench APK (V3): `e55a4ee8c9ee6754efa1c12e8cc3f4bfa0ddcc0f9b09540f59a0b3d779fb6720`
+- CI APK (v3.1.0-67): `9c65d7d6fc0b007a172c2d3c821ddf0e1d608e1f02b8a0d22090a314f2ca5f80`
 - CI APK (v2.1.0-66): `a6bf74bed8896af30a72dd93c5f0f40a395f98b796a8b7d0abb97c02a1c36920`
 - Old v2.7.0 CI APK (v2.1.0-63): `f527addb7a1b2eaf18ec0bcfadd46e9d65a7925340adeee19a7d681c0ba22757`
 - Tests: **124 pass, 0 fail**
