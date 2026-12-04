@@ -1,7 +1,7 @@
 # DOJ SNAKE CHEATS — Project Bible & Handoff
 
 **Canonical location:** repo root of `DOJGAMING7/d0j-engine`
-**Last updated:** 2026-12-04 (V1 simplification: logs-only Settings + cheat-response URL, 1.0.0-v1 / 36)
+**Last updated:** 2026-12-04 (V2 bump: simplified build, Home install bar, 2.0.0-v2 / 37)
 **Build 1 status:** code complete for steps 1–3 and step 5; step 4 is **gated, not measured**; **not verified in-game yet** (no device attached to the bench).
 **If the chat glitched:** read this file top to bottom, then continue from **§15 Next actions**. Do not re-search the repo before reading §8 and §16.
 
@@ -9,7 +9,7 @@
 
 ## 0. TL;DR for a human in a hurry
 
-- The app is `com.d0j.engine`, version **V1 = 1.0.0-v1 (36)**. Human-facing label is always **V1**, not `2.7.0` or a CI tag.
+- The app is `com.d0j.engine`, version **V2 = 2.0.0-v2 (37)**. The human-facing label is always **V2**, not `2.7.0` or a CI tag.
 - The game target is `com.miniclip.eightballpool` **56.36.1 (4097)**, APK at `/sdcard/Download/8bp_test.apk`.
 - The game is **not installed** on the phone. Only Carrom Disc Pool 19.7.0 is.
 - The client must host 8BP **inside its own process** (`:p0`…`:p3`), never launch it externally.
@@ -165,8 +165,8 @@ On a manual run it installs Node/Java, runs `npm test`, builds the web UI, runs
 `npx cap sync android`, builds `assembleDebug`, uploads the artifact, and attaches it to a
 pre-release. It does **not** need a local Android SDK.
 
-**Version naming:** the app version is **1.0.0-v1 (36)** and every screen label says **V1**.
-CI release tags are cosmetic (`v2.1.0-<run>` legacy); ignore them and use the app's V1 label.
+**Version naming:** the app version is **2.0.0-v2 (37)** and every screen label says **V2**.
+CI release tags are cosmetic (`v2.1.0-<run>` legacy); ignore them and use the app's V2 label.
 
 **APK files:**
 
@@ -203,7 +203,7 @@ controls**; it shows `VM LOGS`, `CLIENT LOGS`, `COPY ALL LOGS`, and the optional
 `CHEAT RESPONSE URL` only. Launch failures are read from those log blocks.
 
 **Step 5 contract:** `src/lib/brain.js` `requestBrainAdvice(payload, settings)` POSTs
-`{kind:"d0j.advice", build:"V1", target:"56.36.1", at, payload}` to the user's URL, with an
+`{kind:"d0j.advice", build:"V2", target:"56.36.1", at, payload}` to the user's URL, with an
 optional `x-d0j-signature: sha256=<hmac>` when a secret is set. Default timeout 8 s
 (clamped 1–30 s). It is opt-in (`brainEnabled`), rejects non-`https` URLs, and returns
 plain `{ok, reason}` objects instead of throwing. `pingBrain()` bypasses the enable toggle
@@ -319,7 +319,7 @@ Short technical writeup of the host changes and stage codes.
 Static contract tests were updated for the new signatures and the new external-detection
 behavior. They still assert the safety rules; they were not weakened. `npm test` = **120 pass**.
 
-### V1 simplification (logs-only Settings + cheat-response URL)
+### V2 build (was V1 simplification) (logs-only Settings + cheat-response URL)
 - `src/screens/Settings.jsx` was rewritten to exactly four blocks: **VM LOGS**
   (`native.vmHostingStage()`), **CLIENT LOGS** (`native.getLastCrash()` + in-app log),
   **CHEAT RESPONSE URL**, and **COPY ALL LOGS**. Every hosting/probe/reader/input/live-line/
@@ -327,13 +327,13 @@ behavior. They still assert the safety rules; they were not weakened. `npm test`
 - `src/lib/brain.js` (new) is the step-5 client. No endpoint is baked in; the URL, optional
   HMAC secret, timeout and enable flag live in settings (`brainUrl`, `brainSecret`,
   `brainTimeoutMs`, `brainEnabled`).
-- `src/lib/config.js` now exports `BUILD_LABEL = 'V1'`; `SUPPORTED_GAMES` no longer says
+- `src/lib/config.js` now exports `BUILD_LABEL = 'V2'`; `SUPPORTED_GAMES` no longer says
   "in-window host".
-- `src/screens/Home.jsx` shows `D0J ENGINE · V1` and keeps the one-tap host plus the local
+- `src/screens/Home.jsx` shows `D0J ENGINE · V2` and keeps the one-tap host plus the local
   trainer. The notification bell was removed from the header.
 - `src/components/ModMenu.jsx` no longer shows the Usage Access control.
-- Version: `package.json` / `package-lock.json` = `1.0.0-v1`, Gradle
-  `versionCode 36` / `versionName "1.0.0-v1"`.
+- Version: `package.json` / `package-lock.json` = `2.0.0-v2`, Gradle
+  `versionCode 37` / `versionName "2.0.0-v2"`.
 - Tests were updated to the new contract (Settings must *not* contain host controls; it must
   contain the two log blocks and the copy actions). New `tests/brain.test.js` asserts no baked
   endpoint, https-only, opt-in, HMAC header and the ping path. `npm test` = **120 pass**.
@@ -414,7 +414,7 @@ CI build (no local SDK needed):
 gh workflow run "Build D0J EnGine APK" --ref build1/simple
 gh run list --branch build1/simple --limit 3
 gh run watch <run-id> --exit-status
-gh run download <run-id> -n D0J-ENGINE-V1 -D <dir>
+gh run download <run-id> -n D0J-ENGINE-V2 -D <dir>
 ```
 
 ---
@@ -642,13 +642,14 @@ The user chose `8bp_test.apk` = 56.36.1 (4097). The older APK is only reference.
 | 2026-12-03 | _home-launch commit_ | Home one-tap VM launch (import once → attach → `vmLaunch`), v2.7.0 (35) | code complete, not in-game |
 | 2026-12-03 | `95cc833` | Home one-tap VM launch, v2.7.0 (35) | code complete, not in-game |
 | 2026-12-03 | CI `47110315949` / `v2.1.0-63` | CI build of `95cc833` | success |
-| 2026-12-04 | _V1 commit_ | logs-only Settings (VM logs + client logs), cheat-response URL (`src/lib/brain.js`), V1 naming `1.0.0-v1` (36), Home/ModMenu cleanup | code complete, not in-game |
+| 2026-12-04 | `17fd956` | Home install bar for 8BP in VM (V1 line) | code complete, CI failed on Maven 429 |
+| 2026-12-04 | _V1 commit_ | logs-only Settings (VM logs + client logs), cheat-response URL (`src/lib/brain.js`), V1 naming `1.0.0-v1` (36) (renamed to V2 later), Home/ModMenu cleanup | code complete, not in-game |
 
 ---
 
 ## 19. Integrity facts
 
-- App: `com.d0j.engine` **1.0.0-v1 (36)** · label **V1**
+- App: `com.d0j.engine` **2.0.0-v2 (37)** · label **V2**
 - Target: `com.miniclip.eightballpool` **56.36.1 (4097)**
 - Local repo: `/data/user/0/ai.antigem/files/home/projects/d0j-engine`
 - Branch: `build1/simple`
@@ -662,4 +663,4 @@ The user chose `8bp_test.apk` = 56.36.1 (4097). The older APK is only reference.
 
 ## 20. One-line message to paste if the chat breaks
 
-> Read `/data/user/0/ai.antigem/files/home/projects/d0j-engine/DOJ-SNAKE CHEATS.md` (and `docs/BUILD1.md`), then continue Build 1 from §15. Do not re-search the repo first. Do not patch the APK, do not launch externally, do not invent offsets. The current APK is V1 (1.0.0-v1 / 36), branch `build1/simple`, commit `V1 commit`.
+> Read `/data/user/0/ai.antigem/files/home/projects/d0j-engine/DOJ-SNAKE CHEATS.md` (and `docs/BUILD1.md`), then continue Build 1 from §15. Do not re-search the repo first. Do not patch the APK, do not launch externally, do not invent offsets. The current APK is V2 (2.0.0-v2 / 37), branch `build1/simple`, commit pending (pending).
