@@ -1,7 +1,7 @@
 # DOJ SNAKE CHEATS — Project Bible & Handoff
 
 **Canonical location:** repo root of `DOJGAMING7/d0j-engine`
-**Last updated:** 2026-12-04 (V3: skip host preload of packer libs, crash-stage markers, 3.0.0-v3 / 38)
+**Last updated:** 2026-12-04 (V4: guest packer identity bootstrap, crash-stage markers, loop breaker, 4.0.0-v4 / 39)
 **Build 1 status:** code complete for steps 1–3 and step 5; step 4 is **gated, not measured**; **not verified in-game yet** (no device attached to the bench).
 **If the chat glitched:** read this file top to bottom, then continue from **§15 Next actions**. Do not re-search the repo before reading §8 and §16.
 
@@ -9,7 +9,7 @@
 
 ## 0. TL;DR for a human in a hurry
 
-- The app is `com.d0j.engine`, version **V3 = 3.0.0-v3 (38)**. The human-facing label is always **V3**, not `2.7.0` or a CI tag.
+- The app is `com.d0j.engine`, version **V4 = 4.0.0-v4 (39)**. The human-facing label is always **V4**, not `2.7.0` or a CI tag.
 - The game target is `com.miniclip.eightballpool` **56.36.1 (4097)**, APK at `/sdcard/Download/8bp_test.apk`.
 - The game is **not installed** on the phone. Only Carrom Disc Pool 19.7.0 is.
 - The client must host 8BP **inside its own process** (`:p0`…`:p3`), never launch it externally.
@@ -165,8 +165,8 @@ On a manual run it installs Node/Java, runs `npm test`, builds the web UI, runs
 `npx cap sync android`, builds `assembleDebug`, uploads the artifact, and attaches it to a
 pre-release. It does **not** need a local Android SDK.
 
-**Version naming:** the app version is **3.0.0-v3 (38)** and every screen label says **V3**.
-CI release tags are cosmetic (`v3.1.0-<run>`); ignore them and use the app's V3 label.
+**Version naming:** the app version is **4.0.0-v4 (39)** and every screen label says **V4**.
+CI release tags are cosmetic (`v4.1.0-<run>`); ignore them and use the app's V4 label.
 
 **APK files:**
 
@@ -175,6 +175,7 @@ CI release tags are cosmetic (`v3.1.0-<run>`); ignore them and use the app's V3 
 | `/sdcard/Download/d0j-v3.apk` | V3 bench build | `e55a4ee8c9ee6754efa1c12e8cc3f4bfa0ddcc0f9b09540f59a0b3d779fb6720` |
 | `/sdcard/Download/d0j-v2.apk` | V2 bench build, commit `561cae3` | `4c491e4b6480bcb80dc5e5859c0e36c75e62a5dd0867438bde58c73bb86057d8` |
 | GitHub release `v3.1.0-67` | CI build, commit `441fc01` | `9c65d7d6fc0b007a172c2d3c821ddf0e1d608e1f02b8a0d22090a314f2ca5f80` |
+| GitHub release `v4.1.0-<run>` | CI build of V4 commit `TBD` | TBD |
 | GitHub release `v2.1.0-66` | CI build, commit `561cae3` | `a6bf74bed8896af30a72dd93c5f0f40a395f98b796a8b7d0abb97c02a1c36920` |
 | `/sdcard/Download/d0j-home-vm.apk` | old CI artifact `95cc833`, v2.7.0 (35) | `f527addb7a1b2eaf18ec0bcfadd46e9d65a7925340adeee19a7d681c0ba22757` |
 
@@ -655,12 +656,14 @@ The user chose `8bp_test.apk` = 56.36.1 (4097). The older APK is only reference.
 
 ## 19. Integrity facts
 
-- App: `com.d0j.engine` **3.0.0-v3 (38)** · label **V3**
+- App: `com.d0j.engine` **4.0.0-v4 (39)** · label **V4**
 - Target: `com.miniclip.eightballpool` **56.36.1 (4097)**
 - Local repo: `/data/user/0/ai.antigem/files/home/projects/d0j-engine`
 - Branch: `build1/simple`
 - Code HEAD for the built APK: `441fc01`
+- Bench APK (V4): `/sdcard/Download/d0j-v4.apk` | TBD | TBD |
 - Bench APK (V3): `e55a4ee8c9ee6754efa1c12e8cc3f4bfa0ddcc0f9b09540f59a0b3d779fb6720`
+- CI APK (v4.1.0-<run>): TBD | TBD |
 - CI APK (v3.1.0-67): `9c65d7d6fc0b007a172c2d3c821ddf0e1d608e1f02b8a0d22090a314f2ca5f80`
 - CI APK (v2.1.0-66): `a6bf74bed8896af30a72dd93c5f0f40a395f98b796a8b7d0abb97c02a1c36920`
 - Old v2.7.0 CI APK (v2.1.0-63): `f527addb7a1b2eaf18ec0bcfadd46e9d65a7925340adeee19a7d681c0ba22757`
@@ -671,4 +674,4 @@ The user chose `8bp_test.apk` = 56.36.1 (4097). The older APK is only reference.
 
 ## 20. One-line message to paste if the chat breaks
 
-> Read `/data/user/0/ai.antigem/files/home/projects/d0j-engine/DOJ-SNAKE CHEATS.md` (and `docs/BUILD1.md`), then continue Build 1 from §15. Do not re-search the repo first. Do not patch the APK, do not launch externally, do not invent offsets. The current APK is V3 (3.0.0-v3 / 38), branch `build1/simple`.
+> Read `/data/user/0/ai.antigem/files/home/projects/d0j-engine/DOJ-SNAKE CHEATS.md` (and `docs/BUILD1.md`), then continue Build 1 from §15. Do not re-search the repo first. Do not patch the APK, do not launch externally, do not invent offsets. The current APK is V4 (4.0.0-v4 / 39), branch `build1/simple`.

@@ -1,4 +1,4 @@
-# D0J EnGine V3 (3.0.0-v3 / 38)
+# D0J EnGine V4 (4.0.0-v4 / 39)
 
 Private, single-user Android client styled after the Snake Engine shell/layout language, rebuilt with a bright green and black theme. No seller panel, no licence server, no device binding, no premium gates, no orders and no payments.
 
@@ -38,7 +38,7 @@ This is a local table trainer. It does **not** attach to 8 Ball Pool memory, hoo
 
 GitHub Actions builds the APK on every push to `main`.
 
-Artifact: `D0J-ENGINE-V3.apk`
+Artifact: `D0J-ENGINE-V4.apk`
 
 Local web build:
 

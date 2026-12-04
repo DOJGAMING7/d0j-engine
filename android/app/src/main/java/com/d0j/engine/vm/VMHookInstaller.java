@@ -8,6 +8,7 @@ import android.content.pm.ActivityInfo;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.ResolveInfo;
+import android.os.Build;
 import android.os.Process;
 import android.util.Log;
 
@@ -335,10 +336,21 @@ public final class VMHookInstaller {
             info.packageName = app.packageName;
             info.sourceDir = app.apkPath;
             info.publicSourceDir = app.apkPath;
+            if (!app.splitApkPaths.isEmpty()) {
+                info.splitSourceDirs = app.splitApkPaths.toArray(new String[0]);
+                info.splitPublicSourceDirs = info.splitSourceDirs;
+            }
             info.nativeLibraryDir = new File(context.getFilesDir(),
                     "vm/libs/" + safe(app.packageName)).getAbsolutePath();
+            info.dataDir = app.dataDir;
+            info.className = app.applicationClass;
+            info.theme = app.applicationTheme;
+            info.targetSdkVersion = app.targetSdk;
+            if (Build.VERSION.SDK_INT >= 24) info.minSdkVersion = app.minSdk;
+            info.processName = app.packageName;
             info.uid = Process.myUid();
             info.enabled = true;
+            info.flags |= 1 << 2; // ApplicationInfo.FLAG_HAS_CODE
             info.nonLocalizedLabel = app.label;
             return info;
         }

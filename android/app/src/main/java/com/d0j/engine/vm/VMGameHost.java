@@ -10,6 +10,7 @@ import android.content.pm.ActivityInfo;
 import android.content.pm.ApplicationInfo;
 import android.content.res.AssetManager;
 import android.content.res.Resources;
+import android.os.Process;
 import android.view.ContextThemeWrapper;
 import android.view.LayoutInflater;
 
@@ -29,6 +30,11 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class VMGameHost {
     private static final Map<String, Prepared> PREPARED = new ConcurrentHashMap<String, Prepared>();
+
+    // True only while the guest Application's packer bootstrap runs. During
+    // that window the packer must see the game package; afterwards hosted
+    // GMS calls must see the host package again or Android rejects them.
+    private static volatile boolean bootstrapIdentity = false;
 
     private VMGameHost() { }
 
@@ -77,6 +83,14 @@ public final class VMGameHost {
             ApplicationInfo info = buildApplicationInfo(host, entry);
             stages.append("|PACKAGE_INFO_FROM_ARCHIVE");
 
+            // The Bangcle/PGL packer does not read our GameContext. It reflects
+            // ActivityThread.mBoundApplication.info.mApplicationInfo directly
+            // (LloQPY7/ldv373/oQLNW6.getAppInfo) and derives its APK/data paths
+            // from the HOST record. That is the record it must see as the game,
+            // so adopt the synthesized game identity in the framework objects
+            // before any guest class static initializer runs.
+            installProcessIdentity(host, info, stages);
+
             // The framework builds Resources from ALL installed APK paths
             // (base + splits) with exactly the IDs the game was compiled
             // against. A hand-built AssetManager only sees the paths we pass
@@ -106,10 +120,28 @@ public final class VMGameHost {
                     gameContext == null ? host : gameContext,
                     host.getPackageName(), packageName, info, loader, resources,
                     entry == null ? null : entry.dataDir);
-            VMHosting.markStage(host, "HOST_APPLICATION_BUILD_START");
-            Application application = buildApplication(info, loader, context, stages);
-            VMHosting.markStage(host, "HOST_APPLICATION_BUILD_DONE");
+            // Build a plain, game-aware Application before the guest class is
+            // resolved. The packer's JNI_OnLoad runs from the guest
+            // Application's superclass <clinit> and may ask
+            // ActivityThread.currentApplication() for its identity. Without
+            // this, it sees our host Application and fails before the real
+            // guest Application object exists.
+            bootstrapIdentity = true;
+            Application application;
+            try {
+                installBootstrapApplication(context, stages);
+                VMHosting.markStage(host, "HOST_BOOTSTRAP_APPLICATION_READY");
+                installContextClassLoader(loader, stages);
+                VMHosting.markStage(host, "HOST_APPLICATION_BUILD_START");
+                application = buildApplication(host, info, loader, context, stages);
+                VMHosting.markStage(host, "HOST_APPLICATION_BUILD_DONE");
+            } finally {
+                // Back to host identity before the hosted Activity and GMS
+                // helper threads start running under our UID.
+                bootstrapIdentity = false;
+            }
             context.application = application;
+            installInitialApplication(host, application, stages);
             Prepared prepared = new Prepared(packageName, host.getPackageName(), resources,
                     application, context, info, loader,
                     entry == null ? new java.util.concurrent.ConcurrentHashMap<String, Integer>()
@@ -134,13 +166,15 @@ public final class VMGameHost {
         info.publicSourceDir = entry.apkPath;
         if (!entry.splitApkPaths.isEmpty()) {
             info.splitSourceDirs = entry.splitApkPaths.toArray(new String[0]);
+            info.splitPublicSourceDirs = info.splitSourceDirs;
         }
         info.nativeLibraryDir = entry.extractedLibDir;
         info.dataDir = entry.dataDir;
         info.className = entry.applicationClass;
         info.theme = entry.applicationTheme;
-        info.uid = android.os.Process.myUid();
+        info.uid = Process.myUid();
         info.enabled = true;
+        info.flags |= 1 << 2; // ApplicationInfo.FLAG_HAS_CODE
         info.targetSdkVersion = entry.targetSdk;
         if (android.os.Build.VERSION.SDK_INT >= 24) info.minSdkVersion = entry.minSdk;
         info.processName = entry.packageName;
@@ -148,6 +182,110 @@ public final class VMGameHost {
             info.nonLocalizedLabel = entry.label;
         } catch (Throwable ignored) { }
         return info;
+    }
+
+    /**
+     * Make the framework's own process record point at the game. The packer
+     * reflects these exact fields to find the APK it must unpack, and the
+     * framework uses them for the hosted Activity's LoadedApk.
+     */
+    private static void installProcessIdentity(Context host, ApplicationInfo info,
+                                               StringBuilder stages) {
+        VMHosting.markStage(host, "HOST_IDENTITY_PATCH_START");
+        try {
+            Object thread = currentActivityThread();
+            if (thread == null) {
+                stages.append("|IDENTITY_NO_THREAD");
+                VMHosting.markStage(host, "HOST_IDENTITY_PATCH_MISS:NO_THREAD");
+                return;
+            }
+            Object bind = tryGetField(thread, "mBoundApplication");
+            if (bind == null) {
+                stages.append("|IDENTITY_NO_BIND");
+                VMHosting.markStage(host, "HOST_IDENTITY_PATCH_MISS:NO_BIND");
+                return;
+            }
+            boolean patched = trySetField(bind, "appInfo", info);
+            Object loaded = tryGetField(bind, "info");
+            if (loaded != null) {
+                patched |= trySetField(loaded, "mApplicationInfo", info);
+                patched |= trySetField(loaded, "mResDir", info.sourceDir);
+            }
+            stages.append(patched ? "|IDENTITY_PATCHED" : "|IDENTITY_PATCH_MISS");
+            VMHosting.markStage(host, patched
+                    ? "HOST_IDENTITY_PATCHED" : "HOST_IDENTITY_PATCH_MISS:FIELDS");
+        } catch (Throwable e) {
+            stages.append("|IDENTITY_FAIL:").append(describe(e));
+            VMHosting.markStage(host, "HOST_IDENTITY_PATCH_FAIL:" + describe(e));
+        }
+    }
+
+    /**
+     * A real app launch has an Application before any other class runs. The
+     * packer's native initializer can query it through ActivityThread, so give
+     * it a game-aware placeholder until the real guest Application is built.
+     */
+    private static void installBootstrapApplication(GameContext context, StringBuilder stages) {
+        try {
+            Application bootstrap = new Application();
+            Method attach = Application.class.getDeclaredMethod("attach", Context.class);
+            attach.setAccessible(true);
+            attach.invoke(bootstrap, context);
+            context.application = bootstrap;
+            stages.append("|BOOTSTRAP_APPLICATION_READY");
+        } catch (Throwable e) {
+            stages.append("|BOOTSTRAP_APPLICATION_BLOCKED:").append(describe(e));
+        }
+    }
+
+    private static void installInitialApplication(Context host, Application application,
+                                                  StringBuilder stages) {
+        try {
+            Object thread = currentActivityThread();
+            if (thread == null) return;
+            trySetField(thread, "mInitialApplication", application);
+            stages.append("|INITIAL_APPLICATION_SET");
+            VMHosting.markStage(host, "HOST_INITIAL_APPLICATION_SET");
+        } catch (Throwable e) {
+            stages.append("|INITIAL_APPLICATION_FAIL:").append(describe(e));
+        }
+    }
+
+    private static void installContextClassLoader(ClassLoader loader, StringBuilder stages) {
+        try {
+            Thread.currentThread().setContextClassLoader(loader);
+            stages.append("|CONTEXT_CLASSLOADER_SET");
+        } catch (Throwable e) {
+            stages.append("|CONTEXT_CLASSLOADER_FAIL:").append(describe(e));
+        }
+    }
+
+    private static Object currentActivityThread() {
+        try {
+            Class<?> threadClass = Class.forName("android.app.ActivityThread");
+            Method current = threadClass.getDeclaredMethod("currentActivityThread");
+            current.setAccessible(true);
+            return current.invoke(null);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static boolean trySetField(Object target, String name, Object value) {
+        try {
+            setField(target, name, value);
+            return true;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    private static Object tryGetField(Object target, String name) {
+        try {
+            return getField(target, name);
+        } catch (Throwable ignored) {
+            return null;
+        }
     }
 
     /**
@@ -382,36 +520,59 @@ public final class VMGameHost {
         return new Resources(assets, base.getDisplayMetrics(), base.getConfiguration());
     }
 
-    private static Application buildApplication(ApplicationInfo info, ClassLoader loader,
+    private static Application buildApplication(Context host, ApplicationInfo info, ClassLoader loader,
                                                 GameContext context, StringBuilder stages) throws Exception {
         String className = info.className;
         if (className == null || className.trim().isEmpty()) {
             stages.append("|APPLICATION_DEFAULT");
             return new Application();
         }
-        Class<?> type = Class.forName(className, true, loader);
+        // The guest Application's superclass is patched by the packer to load
+        // librocket.so/libloader.so in <clinit>. Nothing in a Java catch can
+        // see a native abort there, so every transition gets its own marker.
+        VMHosting.markStage(host, "APPLICATION_CLASS_LOAD_START:" + className);
+        Class<?> type;
+        try {
+            type = Class.forName(className, true, loader);
+        } catch (Throwable e) {
+            VMHosting.markStage(host, "APPLICATION_CLASS_LOAD_FAIL:" + describe(e));
+            throw e;
+        }
+        VMHosting.markStage(host, "APPLICATION_CLASS_LOADED:" + className);
+        stages.append("|APPLICATION_CLASS_LOADED");
+
         Constructor<?> constructor = type.getDeclaredConstructor();
         constructor.setAccessible(true);
+        VMHosting.markStage(host, "APPLICATION_CONSTRUCTOR_START");
         Application application = (Application) constructor.newInstance();
+        VMHosting.markStage(host, "APPLICATION_CONSTRUCTOR_DONE");
+        stages.append("|APPLICATION_CONSTRUCTED");
+        context.application = application;
         try {
             Method attach = Application.class.getDeclaredMethod("attach", Context.class);
             attach.setAccessible(true);
+            VMHosting.markStage(host, "APPLICATION_ATTACH_START");
             attach.invoke(application, context);
+            VMHosting.markStage(host, "APPLICATION_ATTACHED");
             stages.append("|APPLICATION_ATTACHED");
         } catch (Throwable e) {
             // The Application object still exists; a later step can retry the
             // attach with a full Activity context instead of a wrapper.
             stages.append("|APPLICATION_ATTACH_BLOCKED:").append(describe(e));
+            VMHosting.markStage(host, "APPLICATION_ATTACH_BLOCKED:" + describe(e));
         }
         // A real app launch calls onCreate() on the Application before the
         // Activity. Games often complete their own resource setup here.
         try {
             Method onCreate = Application.class.getDeclaredMethod("onCreate");
             onCreate.setAccessible(true);
+            VMHosting.markStage(host, "APPLICATION_ONCREATE_START");
             onCreate.invoke(application);
+            VMHosting.markStage(host, "APPLICATION_ONCREATE_OK");
             stages.append("|APPLICATION_ONCREATE_OK");
         } catch (Throwable e) {
             stages.append("|APPLICATION_ONCREATE_FAIL:").append(describe(e));
+            VMHosting.markStage(host, "APPLICATION_ONCREATE_FAIL:" + describe(e));
         }
         return application;
     }
@@ -453,15 +614,38 @@ public final class VMGameHost {
         /** Game identity for callers inside the guest (never for Binder). */
         public String gamePackageName() { return gamePackageName; }
 
+        /** Host identity, for files/logs and binder-owned services. */
+        public String hostPackageName() { return hostPackageName; }
+
         @Override public Resources getResources() { return resources; }
         @Override public Resources.Theme getTheme() {
             return theme == null ? super.getTheme() : theme;
         }
         @Override public AssetManager getAssets() { return resources.getAssets(); }
-        @Override public String getPackageName() { return hostPackageName; }
+        // Guest code must see the game while its packer bootstraps; after
+        // that, direct getPackageName() callers (notably GMS shortcut helpers)
+        // must see the host package or Android rejects the UID mismatch.
+        // Binder calls always use host identity through getOpPackageName().
+        @Override public String getPackageName() {
+            if (bootstrapIdentity && !gamePackageName.isEmpty()) return gamePackageName;
+            return hostPackageName;
+        }
+        @Override public String getOpPackageName() { return hostPackageName; }
+        @Override public String getPackageCodePath() {
+            return info.sourceDir == null ? super.getPackageCodePath() : info.sourceDir;
+        }
+        @Override public String getPackageResourcePath() {
+            String path = info.publicSourceDir == null ? info.sourceDir : info.publicSourceDir;
+            return path == null ? super.getPackageResourcePath() : path;
+        }
         @Override public ApplicationInfo getApplicationInfo() { return info; }
         @Override public ClassLoader getClassLoader() { return loader; }
         @Override public Context getApplicationContext() { return application == null ? this : application; }
+        @Override public Context createPackageContext(String name, int flags)
+                throws android.content.pm.PackageManager.NameNotFoundException {
+            if (gamePackageName.equals(name)) return this;
+            return super.createPackageContext(name, flags);
+        }
 
         @Override public File getDataDir() {
             return dataDir == null ? super.getDataDir() : dataDir;

@@ -232,6 +232,16 @@ public final class VMCore {
 
     /** Builds the game classloader inside a hosted child process without starting an Activity. */
     public boolean prepare(String packageName) {
+        // A native abort in the packer never reaches a Java catch, so the only
+        // trace is a stage log that stops at HOST_APPLICATION_BUILD_START.
+        // Break that restart loop and surface the real reason instead of
+        // relaunching the same crashing process forever.
+        String previousStage = VMHosting.stage(app);
+        if (isPackerAbort(previousStage)) {
+            VMHosting.markStage(app, "PREPARE_SKIPPED_PACKER_ABORT");
+            VMHosting.markDisabled(app, "PACKER_ABORT_AT_APPLICATION_BUILD");
+            return false;
+        }
         VMHosting.markStage(app, "PREPARE_START:" + packageName);
         if (VMHosting.isDisabled(app)) {
             VMHosting.markStage(app, "PREPARE_SKIPPED_DISABLED");
@@ -284,6 +294,21 @@ public final class VMCore {
             VMHosting.markError(app, "PREPARE_HOST_FAIL\n" + stack(e));
             return false;
         }
+    }
+
+    /**
+     * True when the last build attempt entered buildApplication and never
+     * returned, with no explicit failure marker. That is the signature of the
+     * packer aborting in a guest static initializer.
+     */
+    private static boolean isPackerAbort(String stage) {
+        if (stage == null || stage.isEmpty()) return false;
+        int start = stage.lastIndexOf("HOST_APPLICATION_BUILD_START");
+        if (start < 0) return false;
+        int done = stage.lastIndexOf("HOST_APPLICATION_BUILD_DONE");
+        int failed = stage.lastIndexOf("HOST_PREPARE_FAIL");
+        int buildFailed = stage.lastIndexOf("APPLICATION_CLASS_LOAD_FAIL");
+        return start > done && start > failed && start > buildFailed;
     }
 
     private static String describe(Throwable e) {

@@ -1,7 +1,7 @@
 {
   "name": "d0j-engine",
   "private": true,
-  "version": "3.0.0-v3",
+  "version": "4.0.0-v4",
   "type": "module",
   "scripts": {
     "dev": "node node_modules/vite/bin/vite.js --host 0.0.0.0",
