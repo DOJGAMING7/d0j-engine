@@ -2,7 +2,8 @@ import React, { useEffect, useState } from 'react'
 import ModMenu from '../components/ModMenu.jsx'
 import SnakeLogo, { SnakeMark } from '../components/SnakeLogo.jsx'
 import Icon from '../components/Icons.jsx'
-import { BUILD_LABEL, TARGET_BUILD } from '../lib/config.js'
+import { BUILD_LABEL, GAME_PACKAGES, TARGET_BUILD } from '../lib/config.js'
+import native from '../lib/native.js'
 
 export default function Home({
   config,
@@ -39,8 +40,19 @@ export default function Home({
   onRunQuickTest
 }) {
   const [menuOpen, setMenuOpen] = useState(false)
+  const [gameInstalled, setGameInstalled] = useState(null)
   const status = sessionStatus?.text || (config.autoPlay ? 'AUTO PLAY' : 'READY')
   const sessionOn = nativeStatus?.sessionActive === true
+
+  const refreshInstalled = () => {
+    native.vmList()
+      .then(res => setGameInstalled((res?.apps || []).some(app => app?.packageName === GAME_PACKAGES.eightBallPool)))
+      .catch(() => setGameInstalled(false))
+  }
+
+  useEffect(() => {
+    refreshInstalled()
+  }, [])
 
   useEffect(() => {
     if (menuSignal > 0) setMenuOpen(true)
@@ -69,6 +81,14 @@ export default function Home({
           </button>
         </div>
       </header>
+
+      <div className={`sg-install-bar ${gameInstalled ? 'ok' : 'missing'}`} onClick={refreshInstalled}>
+        <span className="sg-dot on" />
+        <b>8 BALL POOL {TARGET_BUILD}</b>
+        <span>
+          {gameInstalled === null ? 'CHECKING…' : gameInstalled ? 'INSTALLED IN VM' : 'NOT INSTALLED · tap OPEN to import'}
+        </span>
+      </div>
 
       <section className="sg-hero">
         <div className="sg-hero-copy">
