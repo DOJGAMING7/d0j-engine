@@ -172,7 +172,8 @@ CI release tags are cosmetic (`v2.1.0-<run>` legacy); ignore them and use the ap
 
 | Path | Source | SHA-256 |
 |---|---|---|
-| `/sdcard/Download/d0j-v1.apk` | V1 bench build, commit `V1 commit` | `380ef9121cc0de9f84866f4216a681e90e51dccf8d4bfeff11ada71391a7fc16` |
+| `/sdcard/Download/d0j-v2.apk` | V2 bench build, commit `561cae3` | `4c491e4b6480bcb80dc5e5859c0e36c75e62a5dd0867438bde58c73bb86057d8` |
+| GitHub release `v2.1.0-66` | CI build, commit `561cae3` | `a6bf74bed8896af30a72dd93c5f0f40a395f98b796a8b7d0abb97c02a1c36920` |
 | `/sdcard/Download/d0j-home-vm.apk` | old CI artifact `95cc833`, v2.7.0 (35) | `f527addb7a1b2eaf18ec0bcfadd46e9d65a7925340adeee19a7d681c0ba22757` |
 
 The V1 APK is debug-signed with the repo's committed D0J debug key:
@@ -643,7 +644,9 @@ The user chose `8bp_test.apk` = 56.36.1 (4097). The older APK is only reference.
 | 2026-12-03 | `95cc833` | Home one-tap VM launch, v2.7.0 (35) | code complete, not in-game |
 | 2026-12-03 | CI `47110315949` / `v2.1.0-63` | CI build of `95cc833` | success |
 | 2026-12-04 | `17fd956` | Home install bar for 8BP in VM (V1 line) | code complete, CI failed on Maven 429 |
-| 2026-12-04 | _V1 commit_ | logs-only Settings (VM logs + client logs), cheat-response URL (`src/lib/brain.js`), V1 naming `1.0.0-v1` (36) (renamed to V2 later), Home/ModMenu cleanup | code complete, not in-game |
+| 2026-12-04 | _V1 commit_ | logs-only Settings (VM logs + client logs), cheat-response URL (`src/lib/brain.js`), V1 naming `1.0.0-v1` (36) (renamed to V2 later), Home/ModMenu cleanup | superseded by V2 |
+| 2026-12-04 | `561cae3` | V2 rename `2.0.0-v2` (37): BUILD_LABEL, app label, artifact name, tests, docs | CI green, not in-game |
+| 2026-12-04 | CI `47271048775` / `v2.1.0-66` | CI build of `561cae3`, asset `D0J-ENGINE-V2.apk` | success |
 
 ---
 
@@ -653,8 +656,9 @@ The user chose `8bp_test.apk` = 56.36.1 (4097). The older APK is only reference.
 - Target: `com.miniclip.eightballpool` **56.36.1 (4097)**
 - Local repo: `/data/user/0/ai.antigem/files/home/projects/d0j-engine`
 - Branch: `build1/simple`
-- Code HEAD for the built APK: `V1 commit`
-- Bench APK (V1): `380ef9121cc0de9f84866f4216a681e90e51dccf8d4bfeff11ada71391a7fc16`
+- Code HEAD for the built APK: `561cae3`
+- Bench APK (V2): `4c491e4b6480bcb80dc5e5859c0e36c75e62a5dd0867438bde58c73bb86057d8`
+- CI APK (v2.1.0-66): `a6bf74bed8896af30a72dd93c5f0f40a395f98b796a8b7d0abb97c02a1c36920`
 - Old v2.7.0 CI APK (v2.1.0-63): `f527addb7a1b2eaf18ec0bcfadd46e9d65a7925340adeee19a7d681c0ba22757`
 - Tests: **120 pass, 0 fail**
 - In-game: **not verified**
