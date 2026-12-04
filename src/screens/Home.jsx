@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react'
 import ModMenu from '../components/ModMenu.jsx'
 import SnakeLogo, { SnakeMark } from '../components/SnakeLogo.jsx'
 import Icon from '../components/Icons.jsx'
-import { TARGET_BUILD } from '../lib/config.js'
+import { BUILD_LABEL, TARGET_BUILD } from '../lib/config.js'
 
 export default function Home({
   config,
@@ -56,13 +56,13 @@ export default function Home({
         <div className="sg-profile">
           <span className="sg-avatar"><SnakeMark size={38} /></span>
           <span className="sg-profile-copy">
-            <b>LOCAL</b>
-            <small>SINGLE USER · {TARGET_BUILD}</small>
+            <b>D0J ENGINE · {BUILD_LABEL}</b>
+            <small>8BP {TARGET_BUILD} · SINGLE USER</small>
           </span>
         </div>
         <div className="sg-top-actions">
-          <button className="sg-icon-btn" onClick={onRequestNotifications} aria-label="Notification permission">
-            <Icon name="bell" size={19} />
+          <button className="sg-icon-btn" onClick={onOpenSettings} aria-label="Logs">
+            <Icon name="list" size={19} />
           </button>
           <button className="sg-icon-btn" onClick={onOpenSettings} aria-label="Settings">
             <Icon name="gear" size={20} />
@@ -72,13 +72,13 @@ export default function Home({
 
       <section className="sg-hero">
         <div className="sg-hero-copy">
-          <span className="sg-hero-kicker">LOCAL SESSION CLIENT</span>
+          <span className="sg-hero-kicker">{BUILD_LABEL} · 8 BALL POOL CLIENT</span>
           <SnakeLogo className="sg-hero-logo" />
-          <p>In-window 8BP host with a floating mod menu · no external launch</p>
+          <p>8BP runs inside this app's process, with a floating mod menu · no external launch</p>
           <button className="sg-hero-btn" onClick={() => onLaunchVm()}>
             <Icon name="play" size={16} /> OPEN 8 BALL POOL
           </button>
-          <span className="sg-hero-note">IN-WINDOW VM · {TARGET_BUILD}</span>
+          <span className="sg-hero-note">{BUILD_LABEL} · IN-PROCESS HOST · {TARGET_BUILD}</span>
           <button className="sg-hero-sub" onClick={() => onStartSession()}>START TRAINER · LOCAL PREVIEW · SIMULATED</button>
         </div>
         <div className="sg-hero-balls" aria-hidden="true">

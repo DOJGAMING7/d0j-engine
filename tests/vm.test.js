@@ -48,6 +48,7 @@ test('VM install and launch really parse APKs and extract native libraries', () 
 test('VM never auto-picks a Facebook/helper activity as the game launcher', () => {
   const core = read(vmDir + 'VMCore.java')
   const settings = read('src/screens/Settings.jsx')
+  const app = read('src/App.jsx')
   const provider = read(vmDir + 'SystemCallProvider.java')
 
   assert.ok(core.includes('chooseLaunchActivity('))
@@ -55,9 +56,9 @@ test('VM never auto-picks a Facebook/helper activity as the game launcher', () =
   assert.ok(core.includes('"launcheractivity", "splashactivity"'))
   assert.ok(!core.includes('entry.launchActivity.isEmpty() && (lower.contains("main")'))
   assert.ok(provider.includes('listing.put("apps", core.list())'))
-  assert.ok(settings.includes('Activity override (optional)'))
-  assert.ok(settings.includes('native.vmLaunch(GAME_PACKAGES.eightBallPool, vmActivity.trim())'))
-  assert.ok(settings.includes('Auto activity:'))
+  // Settings is logs only; the launcher choice stays automatic (no override UI).
+  assert.ok(!settings.includes('Activity override'))
+  assert.ok(app.includes('native.vmLaunch(pkg, \'\')'))
 })
 
 test('VM stages the APK read-only before classloading', () => {
@@ -88,9 +89,10 @@ test('probe exposes real memory maps so no base address is guessed', () => {
   assert.ok(calls.includes('"probeMaps".equals(op)'))
   assert.ok(plugin.includes('public void vmMaps(PluginCall call)'))
   assert.ok(nativeJs.includes('vmMaps:'))
-  assert.ok(settings.includes('Show memory bases'))
-  assert.ok(settings.includes('native.vmMaps()'))
-  assert.ok(settings.includes('Real readable regions — select a base'))
+  // Probe controls were removed from Settings; the logs-only screen must not
+  // reintroduce a guessed base input.
+  assert.ok(!settings.includes('Show memory bases'))
+  assert.ok(!settings.includes('probeBase'))
 })
 
 test('APK is signed with a committed stable key so updates do not need uninstall', () => {
@@ -115,9 +117,9 @@ test('one-tap APK update downloads from GitHub and relaunches after install', ()
   assert.ok(plugin.includes('ACTION_INSTALL_PACKAGE'))
   assert.ok(plugin.includes('handleApkInstallResult'))
   assert.ok(plugin.includes('getLaunchIntentForPackage(getContext().getPackageName())'))
-  assert.ok(settings.includes('Download + Install + Restart'))
-  assert.ok(settings.includes('installApkFromUrl(target)'))
-  assert.ok(settings.includes('api.github.com/repos/DOJGAMING7/d0j-engine/releases'))
+  // The update panel is not in the logs-only Settings screen anymore.
+  assert.ok(!settings.includes('Download + Install + Restart'))
+  assert.ok(!settings.includes('installApkFromUrl'))
   assert.ok(home.includes('onStartSession()'))
 })
 
@@ -202,8 +204,9 @@ test('crash diagnostics are saved locally and exposed in settings', () => {
   assert.ok(plugin.includes('public void clearLastCrash(PluginCall call)'))
   assert.ok(nativeJs.includes('getLastCrash:'))
   assert.ok(nativeJs.includes('clearLastCrash:'))
-  assert.ok(settings.includes('COPY CRASH LOG'))
+  assert.ok(settings.includes('COPY CRASH'))
   assert.ok(settings.includes('native.clearLastCrash()'))
+  assert.ok(settings.includes('CLIENT LOGS'))
 })
 
 test('quick test reports the exact failed core step', () => {
@@ -227,14 +230,16 @@ test('APK picker avoids blocked shared-storage paths', () => {
   const nativeJs = read('src/lib/native.js')
   const plugin = read('android/app/src/main/java/com/d0j/engine/D0JNativePlugin.java')
   const settings = read('src/screens/Settings.jsx')
+  const app = read('src/App.jsx')
 
   assert.ok(nativeJs.includes('pickApk:'))
   assert.ok(plugin.includes('public void pickApk(PluginCall call)'))
   assert.ok(plugin.includes('@ActivityCallback'))
   assert.ok(plugin.includes('ACTION_OPEN_DOCUMENT'))
   assert.ok(plugin.includes('vm-incoming.apk'))
-  assert.ok(settings.includes('native.pickApk'))
-  assert.ok(settings.includes('Pick + Install APK'))
+  // Import is triggered by the Home one-tap host, not by a Settings control.
+  assert.ok(app.includes('native.pickApk('))
+  assert.ok(!settings.includes('native.pickApk'))
 })
 
 test('step 3 hooks are attemptable but never claimed as device verified', () => {
@@ -254,32 +259,30 @@ test('step 3 hooks are attemptable but never claimed as device verified', () => 
   assert.ok(attached.includes('public boolean isReady() { return true; }'))
 })
 
-test('hook controls are reachable from settings and the in-window menu', () => {
+test('hook controls stay in the floating menu, out of the logs-only Settings', () => {
   const settings = read('src/screens/Settings.jsx')
   const app = read('src/App.jsx')
   const hud = read('android/app/src/main/java/com/d0j/engine/D0JGameHud.java')
 
-  assert.ok(settings.includes('native.vmAttach'))
-  assert.ok(settings.includes('native.vmHooks'))
-  assert.ok(settings.includes('Device verified:'))
+  assert.ok(!settings.includes('native.vmAttach'))
+  assert.ok(!settings.includes('native.vmHooks'))
   assert.ok(app.includes("command === 'vmAttach'"))
   assert.ok(app.includes("command === 'vmHooks'"))
   assert.ok(hud.includes('ATTACH VM HOOKS'))
   assert.ok(hud.includes('VM HOOK STATUS'))
 })
 
-test('VM controls are reachable from settings and the in-window menu', () => {
+test('VM controls stay in the floating menu, out of the logs-only Settings', () => {
   const settings = read('src/screens/Settings.jsx')
   const app = read('src/App.jsx')
   const hud = read('android/app/src/main/java/com/d0j/engine/D0JGameHud.java')
 
-  assert.ok(settings.includes('VM Host (rootless) · step 2'))
-  assert.ok(settings.includes('native.vmInstall'))
-  assert.ok(settings.includes('native.vmLaunch'))
+  assert.ok(!settings.includes('VM Host (rootless)'))
+  assert.ok(!settings.includes('native.vmInstall'))
+  assert.ok(!settings.includes('native.vmLaunch'))
   assert.ok(app.includes("command === 'vmStatus'"))
   assert.ok(app.includes("command === 'vmStart'"))
   assert.ok(hud.includes('VM HOST STATUS'))
   assert.ok(hud.includes('START VM HOST'))
   assert.ok(app.includes('onRequestNotifications={requestNotifications}'))
-  assert.ok(app.includes('onRequestUsageAccess={requestUsage}'))
 })

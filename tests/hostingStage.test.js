@@ -56,5 +56,6 @@ test('hosting stage is readable from Settings without a device log', () => {
 
   const settings = read('src/screens/Settings.jsx')
   assert.ok(settings.includes('native.vmHostingStage()'))
-  assert.ok(settings.includes('Hosting stage:'))
+  assert.ok(settings.includes('VM LOGS'))
+  assert.ok(settings.includes('hosting?.stage'))
 })

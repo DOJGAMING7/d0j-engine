@@ -93,7 +93,7 @@ test('hook report exposes redirect availability and per-hook detail', () => {
   assert.ok(installer.includes('boolean redirectReady = "ATTACHED".equals(instrumentation)'))
   assert.ok(installer.includes('if (redirectReady) VMRuntime.install(new AttachedInstrumentation())'))
   const settings = read('src/screens/Settings.jsx')
-  assert.ok(settings.includes('Hook detail:'))
+  assert.ok(!settings.includes('Hook detail:'))
   const app = read('src/App.jsx')
   assert.ok(app.includes('redirect=${res?.redirect'))
 })
@@ -111,9 +111,10 @@ test('D0JPrefs writes always pass a context', () => {
   }
 })
 
-test('probe export is reachable from settings', () => {
+test('log export is reachable from the logs-only settings', () => {
   const settings = read('src/screens/Settings.jsx')
-  assert.ok(settings.includes('COPY PROBE JSON'))
+  assert.ok(settings.includes('COPY ALL LOGS'))
   assert.ok(settings.includes('className="probe-export"'))
   assert.ok(settings.includes('navigator.clipboard.writeText'))
+  assert.ok(!settings.includes('COPY PROBE JSON'))
 })

@@ -64,7 +64,8 @@ test('step 7 watchdog auto-closes and clears every in-window layer', () => {
   assert.ok(nativeJs.includes('vmSessionWatch'))
   assert.ok(app.includes("native.addListener('sessionEnded'"))
   assert.ok(app.includes('shouldCloseSession(session, watch)'))
-  assert.ok(settings.includes('Session Guard · step 7'))
+  // Watchdog stays in code; the Settings control panel was removed.
+  assert.ok(!settings.includes('Session Guard'))
   assert.ok(!manifest.includes('android.accessibilityservice'))
   assert.ok(!manifest.includes('BIND_ACCESSIBILITY_SERVICE'))
 })

@@ -68,8 +68,9 @@ test('the UI keeps the local trainer and never claims a live hosted game', () =>
 
   const settings = read('src/screens/Settings.jsx')
   assert.ok(!settings.includes('on-device screen reading'))
-  assert.ok(settings.includes('No screen capture or projection is used'))
-  assert.ok(settings.includes('Reset hosting retry'))
+  assert.ok(settings.includes('VM LOGS'))
+  assert.ok(settings.includes('CLIENT LOGS'))
+  assert.ok(!settings.includes('Reset hosting retry'))
 })
 
 test('Home launches the in-window VM and never the installed game', () => {

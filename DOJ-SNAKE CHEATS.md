@@ -1,23 +1,23 @@
 # DOJ SNAKE CHEATS — Project Bible & Handoff
 
 **Canonical location:** repo root of `DOJGAMING7/d0j-engine`
-**Last updated:** 2026-12-03 (Home one-tap VM launch, v2.7.0 / 35)
-**Build 1 status:** code complete for steps 1–3, **not verified in-game yet** (no device attached to the bench).
+**Last updated:** 2026-12-04 (V1 simplification: logs-only Settings + cheat-response URL, 1.0.0-v1 / 36)
+**Build 1 status:** code complete for steps 1–3 and step 5; step 4 is **gated, not measured**; **not verified in-game yet** (no device attached to the bench).
 **If the chat glitched:** read this file top to bottom, then continue from **§15 Next actions**. Do not re-search the repo before reading §8 and §16.
 
 ---
 
 ## 0. TL;DR for a human in a hurry
 
-- The app is `com.d0j.engine`, version **2.7.0 (35)**.
+- The app is `com.d0j.engine`, version **V1 = 1.0.0-v1 (36)**. Human-facing label is always **V1**, not `2.7.0` or a CI tag.
 - The game target is `com.miniclip.eightballpool` **56.36.1 (4097)**, APK at `/sdcard/Download/8bp_test.apk`.
 - The game is **not installed** on the phone. Only Carrom Disc Pool 19.7.0 is.
 - The client must host 8BP **inside its own process** (`:p0`…`:p3`), never launch it externally.
-- The old host path failed because it asked PackageManager for an app that was not installed, then fell back to an external launch.
-- That path is removed. The host now builds identity from the APK archive, preloads only real ELF libraries, logs every stage, and shows a failure instead of redirecting.
-- **Home is the launcher now:** the main button **OPEN 8 BALL POOL** imports `8bp_test.apk` once, then hosts it in `:pN`. Settings is diagnostics, not the normal flow.
-- Install `/sdcard/Download/d0j-home-vm.apk`, open it, press **OPEN 8 BALL POOL**, then copy the log if it stops.
-- Steps 4 (runtime self-patch) and 5 (brain URL) are **not started**.
+- The old host path failed because it asked PackageManager for an app that was not installed, then fell back to an external launch. That path is removed.
+- **Home is the launcher:** the main button **OPEN 8 BALL POOL** imports the APK once, then hosts it in `:pN`.
+- **Settings is logs only:** `VM LOGS`, `CLIENT LOGS`, `COPY ALL LOGS`, and the optional user-supplied `CHEAT RESPONSE URL`. No hosting/probe/input/usage/session controls there.
+- **Step 5 (cheat-response / brain URL) is implemented in code** at `src/lib/brain.js` + Settings panel. No endpoint is baked in.
+- **Step 4 (runtime self-patch) is NOT done:** there are still zero measured offsets for 56.36.1 and no write primitive. Do not pretend otherwise.
 
 ---
 
@@ -147,7 +147,7 @@ access without root. Hosting in-process is what makes the memory reader possible
 A repo is the project's versioned source folder in the cloud. Every `git commit` is a saved
 snapshot; every `git push` uploads it.
 
-**Working branch for Build 1:** `build1/vm-host`.
+**Working branch for Build 1:** `build1/simple` (the simplified V1 line).
 A branch is a parallel copy of the code. We do not push to `main`, so the release line is
 not touched until the build is proven.
 
@@ -157,28 +157,25 @@ not touched until the build is proven.
 |---|---|
 | `75f5a5c` | build1: in-window VM host without PackageManager identity |
 | `aa343d8` | build1: auto-attach framework hook on explicit VM launch |
+| `95cc833` | Home one-tap VM launch (old v2.7.0 line) |
+| _V1 commit_ | logs-only Settings, cheat-response URL, V1 version naming |
 
 **CI:** `.github/workflows/build-apk.yml`
 On a manual run it installs Node/Java, runs `npm test`, builds the web UI, runs
 `npx cap sync android`, builds `assembleDebug`, uploads the artifact, and attaches it to a
 pre-release. It does **not** need a local Android SDK.
 
-**CI run for `aa343d8`:** `47106760483` → success.
-**Release tag:** `v2.1.0-62` (the `2.1.0-<run>` tag is legacy workflow naming; the app's real
-version is **2.6.0 (34)**).
+**Version naming:** the app version is **1.0.0-v1 (36)** and every screen label says **V1**.
+CI release tags are cosmetic (`v2.1.0-<run>` legacy); ignore them and use the app's V1 label.
 
-**APK files on the phone:**
+**APK files:**
 
 | Path | Source | SHA-256 |
 |---|---|---|
-| `/sdcard/Download/d0j-home-vm.apk` | CI artifact, commit `95cc833`, **v2.7.0 (35)**, Home one-tap launch | `f527addb7a1b2eaf18ec0bcfadd46e9d65a7925340adeee19a7d681c0ba22757` |
-| `/sdcard/Download/d0j-build1-ci.apk` | CI artifact, commit `aa343d8`, v2.6.0 (34), settings-only launch | `e706ba629cb60c9d68f4c6eca312168279a21d8e057aa95badc9d8f36a4afb88` |
-| `/sdcard/Download/d0j-build1-vmhost.apk` | local bench build of `aa343d8` | `3a50435c0fa066bdc29b16c675eec6c7dee37570c37d3c211b9ca2403efb732b` |
-| Local build of `95cc833` | `android/app/build/outputs/apk/debug/app-debug.apk` | `92ddf26f1bd519bac59dbb6528b96de00fcb840af91977937a836af8739881c9` |
+| `/sdcard/Download/d0j-v1.apk` | V1 bench build, commit `V1 commit` | `380ef9121cc0de9f84866f4216a681e90e51dccf8d4bfeff11ada71391a7fc16` |
+| `/sdcard/Download/d0j-home-vm.apk` | old CI artifact `95cc833`, v2.7.0 (35) | `f527addb7a1b2eaf18ec0bcfadd46e9d65a7925340adeee19a7d681c0ba22757` |
 
-Download the current one: https://github.com/DOJGAMING7/d0j-engine/releases/download/v2.1.0-63/D0J-ENGINE-V1.apk
-
-Both are debug-signed with the repo's committed D0J debug key:
+The V1 APK is debug-signed with the repo's committed D0J debug key:
 `C=US, O=D0J EnGine, CN=D0J EnGine`, SHA-256
 `84ccdae4724dbd4a0a87cc7fd0793ae2a13c68264f25cf87eb3e63d8a2dcc1f9`.
 
@@ -193,16 +190,28 @@ Both are debug-signed with the repo's committed D0J debug key:
 | 1 | Game opens **inside** the client, not externally | **Done in code** | **No** |
 | 2 | Client log visible in Settings (crashes/anything) | **Done in code** | **No** |
 | 3 | VM logs: crash, external open, auto-kill | **Done in code** | **No** |
-| 4 | Patch ourselves, never the game APK | **Not started** | No |
-| 5 | Brain URL option in Settings, no baked endpoint | **Not started** | No |
+| 4 | Patch ourselves, never the game APK | **Gated — offset/writer missing** | No |
+| 5 | Brain URL option, no baked endpoint | **Done in code** | No |
 
 "Done in code" means it compiles and the static tests pass. It does **not** mean the game
 reached its table. Only the on-device stage log proves that.
 
-**v2.7.0 entry point:** step 1 no longer starts in Settings. The Home screen's main button
+**V1 entry point:** step 1 never starts in Settings. The Home screen's main button
 (**OPEN 8 BALL POOL**) imports the APK on first use, registers it, attaches the hook and
-calls `vmLaunch` — the game opens inside `:pN` from Home. Settings → VM keeps the manual
-controls and the diagnostics; it is not the normal path anymore.
+calls `vmLaunch` — the game opens inside `:pN` from Home. **Settings no longer has any host
+controls**; it shows `VM LOGS`, `CLIENT LOGS`, `COPY ALL LOGS`, and the optional
+`CHEAT RESPONSE URL` only. Launch failures are read from those log blocks.
+
+**Step 5 contract:** `src/lib/brain.js` `requestBrainAdvice(payload, settings)` POSTs
+`{kind:"d0j.advice", build:"V1", target:"56.36.1", at, payload}` to the user's URL, with an
+optional `x-d0j-signature: sha256=<hmac>` when a secret is set. Default timeout 8 s
+(clamped 1–30 s). It is opt-in (`brainEnabled`), rejects non-`https` URLs, and returns
+plain `{ok, reason}` objects instead of throwing. `pingBrain()` bypasses the enable toggle
+for the Test button. No URL literal exists in the module.
+
+**Step 4 contract:** the reader/differential probe is real (`/proc/self/mem`,
+`/proc/self/maps`), but there is no writer and no measured offset. The bindings file stays
+`UNMEASURED`/`usable:false`. See §14.
 
 ---
 
@@ -308,7 +317,26 @@ Short technical writeup of the host changes and stage codes.
 
 ### Tests updated
 Static contract tests were updated for the new signatures and the new external-detection
-behavior. They still assert the safety rules; they were not weakened. `npm test` = **113 pass**.
+behavior. They still assert the safety rules; they were not weakened. `npm test` = **120 pass**.
+
+### V1 simplification (logs-only Settings + cheat-response URL)
+- `src/screens/Settings.jsx` was rewritten to exactly four blocks: **VM LOGS**
+  (`native.vmHostingStage()`), **CLIENT LOGS** (`native.getLastCrash()` + in-app log),
+  **CHEAT RESPONSE URL**, and **COPY ALL LOGS**. Every hosting/probe/reader/input/live-line/
+  session-guard/UI-update/APK-update/script panel was removed from this screen.
+- `src/lib/brain.js` (new) is the step-5 client. No endpoint is baked in; the URL, optional
+  HMAC secret, timeout and enable flag live in settings (`brainUrl`, `brainSecret`,
+  `brainTimeoutMs`, `brainEnabled`).
+- `src/lib/config.js` now exports `BUILD_LABEL = 'V1'`; `SUPPORTED_GAMES` no longer says
+  "in-window host".
+- `src/screens/Home.jsx` shows `D0J ENGINE · V1` and keeps the one-tap host plus the local
+  trainer. The notification bell was removed from the header.
+- `src/components/ModMenu.jsx` no longer shows the Usage Access control.
+- Version: `package.json` / `package-lock.json` = `1.0.0-v1`, Gradle
+  `versionCode 36` / `versionName "1.0.0-v1"`.
+- Tests were updated to the new contract (Settings must *not* contain host controls; it must
+  contain the two log blocks and the copy actions). New `tests/brain.test.js` asserts no baked
+  endpoint, https-only, opt-in, HMAC header and the ping path. `npm test` = **120 pass**.
 
 ---
 
@@ -374,13 +402,17 @@ cd /data/user/0/ai.antigem/files/home/projects/d0j-engine
 npm test
 ```
 
-Current result: **113 pass, 0 fail**.
+Current result: **120 pass, 0 fail** (113 old + 7 brain-contract tests).
+
+On this bench, `npx cap sync android` is not on PATH; use
+`node node_modules/@capacitor/cli/bin/capacitor sync android`. Run it after `npm run build`
+so the release-validation web-asset check does not compare stale files.
 
 CI build (no local SDK needed):
 
 ```sh
-gh workflow run "Build D0J EnGine APK" --ref build1/vm-host
-gh run list --branch build1/vm-host --limit 3
+gh workflow run "Build D0J EnGine APK" --ref build1/simple
+gh run list --branch build1/simple --limit 3
 gh run watch <run-id> --exit-status
 gh run download <run-id> -n D0J-ENGINE-V1 -D <dir>
 ```
@@ -398,11 +430,16 @@ gh run download <run-id> -n D0J-ENGINE-V1 -D <dir>
    on Android 11+ due to scoped storage.
 5. After the import, the app attaches the hook and launches the game inside `:pN` by itself.
 6. Every later press of **OPEN 8 BALL POOL** skips the picker and goes straight to the host.
-7. If the game does not appear, go to **Settings → Diagnostics**, press
-   **COPY CLIENT + VM LOG**, and send that text.
+7. If the game does not appear, open **Settings** (gear or Log), then:
+   - `VM LOGS` → **COPY VM LOG**; or
+   - bottom block → **COPY ALL LOGS** (VM stages + client crash + in-app log).
+8. Send that text back. There are no manual host controls in Settings anymore; the one-tap
+   Home path is the only launcher. The floating menu still carries the hook/VM status
+   commands.
 
-Manual controls still exist in **Settings → VM** (Attach, Pick + Install, Launch, Reset
-hosting retry) if the one-tap path needs to be inspected.
+Optional step-5 check: open **Settings → CHEAT RESPONSE URL**, paste your own `https`
+endpoint, optionally set the HMAC secret, tap **Save**, then **Test**. A `200/204` means the
+transport works; it does not prove any aim logic.
 
 What success looks like: the 8BP loading screen appears inside the D0J window, the stage log
 contains `GAME_ONCREATE_OK`, and the process list shows the game running in `:pN`.
@@ -471,25 +508,35 @@ These are the likely failure points, in order. They are **not confirmed** until 
 ## 14. What is NOT done
 
 ### Step 4 — runtime self-patching
-Not started. It needs:
+**Gated, not done.** It needs:
 - the decrypted `libgame-…so` module name and base from `/proc/self/maps` at runtime;
 - measured offsets for **56.36.1 (4097)** (none are known; the bindings JSON is null);
-- an in-process patch path (mprotect + write + verify) after decryption;
+- an in-process write path (mprotect + write + verify) after decryption — **not implemented**;
 - the APK on disk untouched.
 
-Do not invent offsets. Do not patch files. Record module identity and size before writing.
+What *is* done: the read side (`VMProcMemoryReader`, `VMMemoryProvider`,
+`VMStateProbe`) and the bindings gate (`8bp-56.36.1.json`, all null / `UNMEASURED`).
+What is missing: a writer and every real offset. Do not invent either. Do not patch files.
+Record module identity and size before writing.
 
-### Step 5 — brain URL
-Not started. It needs a real caller/contract. Do not add a dead settings field. Planned:
-`brain_url`, optional HMAC, timeout, enable toggle, local fallback. No baked Cloudflare
-endpoint. The user supplies the URL.
+### Step 5 — cheat-response URL
+**Done in code**, not verified against a real server. `src/lib/brain.js`:
+- `requestBrainAdvice(payload, settings)` — opt-in POST, `https` only, JSON envelope,
+  optional `x-d0j-signature: sha256=<hmac>`, timeout 1–30 s (default 8 s), returns
+  `{ok, status, data|text}` or `{ok:false, reason}`.
+- `pingBrain(settings)` — Test button path, bypasses the enable toggle.
+- Settings stores `brainUrl`, `brainSecret`, `brainTimeoutMs`, `brainEnabled`.
+- No endpoint literal exists in the module; the user supplies the URL.
+
+Not done: wiring the reply into a live aim path. That depends on step 4's measured state.
+The transport is complete; the decision consumer is not.
 
 ---
 
 ## 15. Next actions (strict order)
 
 1. **User test:** install the new APK, press **OPEN 8 BALL POOL** on Home, pick `8bp_test.apk` once.
-2. **Capture the log:** Settings → Diagnostics → COPY CLIENT + VM LOG.
+2. **Capture the log:** Settings → `COPY ALL LOGS` (or `COPY VM LOG` / `COPY CLIENT LOG`).
 3. **Classify the first failure stage** using §12.
 4. If `LOAD_FAIL`: fix the linker path first (fd-based `dlopen`/memfd or a permitted lib dir).
    This is the step-1 blocker.
@@ -517,7 +564,7 @@ that names the wall. A hang with no stage is a bug in the logging, not a pass.
 9. **Keep the host UID identity split:** system/Binder calls use the host package;
    game-facing `ApplicationInfo` uses the game identity. Do not "just return the game
    package" from `getPackageName()` — Binder will reject it.
-10. **Do not push to `main`.** Work on `build1/vm-host` until the user says otherwise.
+10. **Do not push to `main`.** Work on `build1/simple` until the user says otherwise.
 11. **Keep `npm test` green.** The static tests encode safety invariants. Update them to the
     new contract, never delete assertions to make a failure disappear.
 12. **Build gotcha:** on this arm64 bench, pass
@@ -530,7 +577,7 @@ that names the wall. A hang with no stage is a bug in the logging, not a pass.
 
 **What is a GitHub repo?**
 A cloud folder with full history. `git clone` copies it locally; `git commit` saves a
-snapshot; `git push` uploads. `main` is the default branch; `build1/vm-host` is this build.
+snapshot; `git push` uploads. `main` is the default branch; `build1/simple` is this build.
 
 **What is an APK?**
 The Android app package. It contains code (`.dex`), resources, native libraries (`.so`),
@@ -595,24 +642,24 @@ The user chose `8bp_test.apk` = 56.36.1 (4097). The older APK is only reference.
 | 2026-12-03 | _home-launch commit_ | Home one-tap VM launch (import once → attach → `vmLaunch`), v2.7.0 (35) | code complete, not in-game |
 | 2026-12-03 | `95cc833` | Home one-tap VM launch, v2.7.0 (35) | code complete, not in-game |
 | 2026-12-03 | CI `47110315949` / `v2.1.0-63` | CI build of `95cc833` | success |
-| _next_ |  |  |  |
+| 2026-12-04 | _V1 commit_ | logs-only Settings (VM logs + client logs), cheat-response URL (`src/lib/brain.js`), V1 naming `1.0.0-v1` (36), Home/ModMenu cleanup | code complete, not in-game |
 
 ---
 
 ## 19. Integrity facts
 
-- App: `com.d0j.engine` **2.7.0 (35)**
+- App: `com.d0j.engine` **1.0.0-v1 (36)** · label **V1**
 - Target: `com.miniclip.eightballpool` **56.36.1 (4097)**
 - Local repo: `/data/user/0/ai.antigem/files/home/projects/d0j-engine`
-- Branch: `build1/vm-host`
-- Code HEAD for the built APK: `95cc833`
-- CI APK (current, v2.1.0-63): `f527addb7a1b2eaf18ec0bcfadd46e9d65a7925340adeee19a7d681c0ba22757`
-- Local APK (same commit): `92ddf26f1bd519bac59dbb6528b96de00fcb840af91977937a836af8739881c9`
-- Tests: **113 pass, 0 fail**
+- Branch: `build1/simple`
+- Code HEAD for the built APK: `V1 commit`
+- Bench APK (V1): `380ef9121cc0de9f84866f4216a681e90e51dccf8d4bfeff11ada71391a7fc16`
+- Old v2.7.0 CI APK (v2.1.0-63): `f527addb7a1b2eaf18ec0bcfadd46e9d65a7925340adeee19a7d681c0ba22757`
+- Tests: **120 pass, 0 fail**
 - In-game: **not verified**
 
 ---
 
 ## 20. One-line message to paste if the chat breaks
 
-> Read `/data/user/0/ai.antigem/files/home/projects/d0j-engine/DOJ-SNAKE CHEATS.md` (and `docs/BUILD1.md`), then continue Build 1 from §15. Do not re-search the repo first. Do not patch the APK, do not launch externally, do not invent offsets. The current APK is v2.7.0 (35), commit `95cc833`, release `v2.1.0-63`.
+> Read `/data/user/0/ai.antigem/files/home/projects/d0j-engine/DOJ-SNAKE CHEATS.md` (and `docs/BUILD1.md`), then continue Build 1 from §15. Do not re-search the repo first. Do not patch the APK, do not launch externally, do not invent offsets. The current APK is V1 (1.0.0-v1 / 36), branch `build1/simple`, commit `V1 commit`.

@@ -105,11 +105,12 @@ test('per-process reader is real local IPC, not a fabricated offset table', () =
   assert.ok(callProvider.includes('attachReader'))
   assert.ok(plugin.includes('public void vmAttachReader'))
   assert.ok(nativeJs.includes('vmAttachReader:'))
-  assert.ok(settings.includes('Attach Reader'))
+  // Reader attach UI was removed from the logs-only Settings screen.
+  assert.ok(!settings.includes('Attach Reader'))
   assert.equal((manifest.match(/\.vmmem\.p[0-3]/g) || []).length, 4)
 })
 
-test('state operations are reachable from JS, settings and the floating menu', () => {
+test('state operations are reachable from JS and the floating menu, not Settings', () => {
   const nativeJs = read('src/lib/native.js')
   const plugin = read('android/app/src/main/java/com/d0j/engine/D0JNativePlugin.java')
   const provider = read(vmDir + 'SystemCallProvider.java')
@@ -125,8 +126,8 @@ test('state operations are reachable from JS, settings and the floating menu', (
   assert.ok(plugin.includes('result.put(key, jsValue('))
   assert.ok(provider.includes('"probeCapture"'))
   assert.ok(provider.includes('"probeDiff"'))
-  assert.ok(settings.includes('RUN LINES FROM STATE'))
-  assert.ok(settings.includes('Live State Probe'))
+  assert.ok(!settings.includes('RUN LINES FROM STATE'))
+  assert.ok(!settings.includes('Live State Probe'))
   assert.ok(app.includes('const runLiveLines = async () => runLineTest()'), 'live line action uses local planning only')
   assert.ok(app.includes("command === 'runLiveLines'"))
   assert.ok(hud.includes('RUN LINES FROM STATE'))

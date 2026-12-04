@@ -1,3 +1,7 @@
+// Human-facing build label. Version naming stays plain: V1, V2, ...
+// package.json / build.gradle keep the machine version that matches this label.
+export const BUILD_LABEL = 'V1'
+
 export const TARGET_BUILD = '56.36.1'
 
 export const GAME_PACKAGES = {
@@ -7,7 +11,7 @@ export const GAME_PACKAGES = {
 }
 
 export const SUPPORTED_GAMES = [
-  { id: 'eightBallPool', name: '8 BALL POOL', packageName: GAME_PACKAGES.eightBallPool, badge: 'TARGET', note: '56.36.1 · 4097 · in-window host' },
+  { id: 'eightBallPool', name: '8 BALL POOL', packageName: GAME_PACKAGES.eightBallPool, badge: 'TARGET', note: '56.36.1 · 4097 · target build' },
   { id: 'carromPool', name: 'CARROM POOL', packageName: GAME_PACKAGES.carromPool, badge: 'READY', note: 'launcher profile' },
   { id: 'soccerStars', name: 'SOCCER STARS', packageName: GAME_PACKAGES.soccerStars, badge: 'READY', note: 'launcher profile' }
 ]

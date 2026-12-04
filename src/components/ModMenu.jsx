@@ -271,10 +271,8 @@ export default function ModMenu({
         <StatusRow label="Aim error" value={Number(state?.aimError || 0).toFixed(2)} />
         <Section title="Client Behavior" icon="gear" />
         <StatusRow label="Notifications" value={nativeStatus?.notifications ? 'GRANTED' : 'NOT GRANTED'} />
-        <StatusRow label="Usage access" value={nativeStatus?.usageAccess ? 'GRANTED' : 'OPTIONAL'} />
         <div className="mm-actions">
           <button className="mm-action" onClick={onRequestNotifications}><b>NOTIFICATION PERM</b><span>Ask Android 13+</span></button>
-          <button className="mm-action" onClick={onRequestUsageAccess}><b>USAGE ACCESS</b><span>Auto-stop on game close</span></button>
         </div>
         <Toggle label="Persistent notification" hint="Show working status" checked={c.notificationsEnabled !== false} onChange={v => update({ notificationsEnabled: v })} />
         <Toggle label="Temp cheat notifications" hint="Finding shot, shot found, etc." checked={c.tempNotifications !== false} onChange={v => update({ tempNotifications: v })} />

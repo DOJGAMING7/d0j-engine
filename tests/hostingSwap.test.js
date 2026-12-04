@@ -38,7 +38,7 @@ test('the original exception is saved, not just logged', () => {
   assert.ok(provider.includes('VMHosting.error(getContext())'))
 
   const settings = read('src/screens/Settings.jsx')
-  assert.ok(settings.includes('hostingInfo?.error'))
+  assert.ok(settings.includes('hosting?.error'))
 })
 
 test('diagnostics keep every failure and use our own app context', () => {

@@ -265,7 +265,7 @@ export const DEVICE_CHECKLIST = [
   'Fire one manual shot on the local table and confirm the table advances.',
   'Confirm the persistent notification reads exactly "SNAKE ENGINE is running in background".',
   'Confirm no remote script fetch, no key gate, no purchase UI and no live-game claim appears.',
-  'Confirm the binding for com.miniclip.eightballpool 56.34.0 (code 4064) stays UNMEASURED.'
+  'Confirm the binding for com.miniclip.eightballpool 56.36.1 (code 4097) stays UNMEASURED.'
 ]
 
 export function runValidation(root = ROOT) {

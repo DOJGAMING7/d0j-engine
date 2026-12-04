@@ -91,7 +91,8 @@ test('step 5 in-window line layer, bridge and controls are wired', () => {
   assert.ok(plugin.includes('public void clearOverlayLines'))
   assert.ok(nativeJs.includes('setOverlayLines:'))
   assert.ok(nativeJs.includes('clearOverlayLines:'))
-  assert.ok(settings.includes('In-Window Lines'))
+  // Line engine stays; the Settings control panel was removed (logs only).
+  assert.ok(!settings.includes('In-Window Lines'))
   assert.ok(menu.includes('START LIVE LINES'))
   assert.ok(app.includes("command === 'liveStart'"))
   assert.ok(app.includes("command === 'liveStop'"))

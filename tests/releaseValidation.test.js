@@ -54,7 +54,7 @@ test('balance scan catches malformed Java structure', () => {
 test('release inputs are consistent across package, scripts and native assets', () => {
   const pkg = validatePackage(root)
   assert.equal(pkg.ok, true)
-  assert.equal(pkg.version, '2.7.0')
+  assert.equal(pkg.version, '1.0.0-v1')
 
   // CI runs tests before build/cap sync, so generated files may be absent.
   const temp = hasBuildArtifacts() ? null : fixtureRoot()
@@ -190,7 +190,7 @@ test('full report passes after build but never claims live readiness', () => {
   assert.equal(report.liveReady, false)
   assert.ok(report.limits.length >= 3)
   assert.ok(report.deviceChecklist.length >= 10)
-  assert.ok(report.deviceChecklist.some(step => step.includes('56.34.0')))
+  assert.ok(report.deviceChecklist.some(step => step.includes('56.36.1')))
 
   const pkg = JSON.parse(read('package.json'))
   assert.equal(pkg.scripts['validate:release'], 'node scripts/validate-release.mjs')

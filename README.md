@@ -1,8 +1,10 @@
-# D0J EnGine v2.7.0
+# D0J EnGine V1 (1.0.0-v1 / 36)
 
-Private, single-user Android standalone trainer styled after the Snake Engine shell/layout language, rebuilt with a bright green and black theme. No seller panel, no licence server, no device binding, no premium gates, no orders and no payments.
+Private, single-user Android client styled after the Snake Engine shell/layout language, rebuilt with a bright green and black theme. No seller panel, no licence server, no device binding, no premium gates, no orders and no payments.
 
 The Home button **OPEN 8 BALL POOL** imports the APK once, then hosts 8 Ball Pool inside our own process; it never falls back to an external launch. **START TRAINER** stays as the local simulator.
+
+**Settings is diagnostics only:** `VM LOGS`, `CLIENT LOGS`, `COPY ALL LOGS`, and the optional user-supplied `CHEAT RESPONSE URL`. No session/hosting/probe/input/usage controls live there.
 
 **Start here:** `DOJ-SNAKE CHEATS.md` — full project state, beginner explanations, build/test commands, and the current next action. Update it after every step.
 

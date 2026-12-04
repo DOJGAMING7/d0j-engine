@@ -92,7 +92,7 @@ test('step 6 input RPC, bindings and session controls are wired', () => {
     assert.ok(plugin.includes(`public void ${method}`))
     assert.ok(nativeJs.includes(`${method}:`))
   }
-  assert.ok(settings.includes('Live Input + Auto Play'))
+  assert.ok(!settings.includes('Live Input + Auto Play'))
   assert.ok(menu.includes('START LIVE AUTO'))
   assert.ok(hud.includes('START LIVE AUTO'))
   assert.ok(app.includes("command === 'autoLiveStart'"))
