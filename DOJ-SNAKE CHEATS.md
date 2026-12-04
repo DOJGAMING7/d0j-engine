@@ -172,10 +172,11 @@ CI release tags are cosmetic (`v4.1.0-<run>`); ignore them and use the app's V4 
 
 | Path | Source | SHA-256 |
 |---|---|---|
+| `/sdcard/Download/d0j-v4.apk` | V4 bench build, commit `d612eaa` | `1520829e11e53503c2c64da14eb21b5c77761bdf0dd8a003bed45b3c053c2464` |
 | `/sdcard/Download/d0j-v3.apk` | V3 bench build | `e55a4ee8c9ee6754efa1c12e8cc3f4bfa0ddcc0f9b09540f59a0b3d779fb6720` |
 | `/sdcard/Download/d0j-v2.apk` | V2 bench build, commit `561cae3` | `4c491e4b6480bcb80dc5e5859c0e36c75e62a5dd0867438bde58c73bb86057d8` |
 | GitHub release `v3.1.0-67` | CI build, commit `441fc01` | `9c65d7d6fc0b007a172c2d3c821ddf0e1d608e1f02b8a0d22090a314f2ca5f80` |
-| GitHub release `v4.1.0-<run>` | CI build of V4 commit `TBD` | TBD |
+| GitHub release `v4.1.0-68` | CI build, commit `d612eaa` | `8911dca5d313c87664917ae16fb0e22eff25c5ace1708d0a49b35f71786439b1` |
 | GitHub release `v2.1.0-66` | CI build, commit `561cae3` | `a6bf74bed8896af30a72dd93c5f0f40a395f98b796a8b7d0abb97c02a1c36920` |
 | `/sdcard/Download/d0j-home-vm.apk` | old CI artifact `95cc833`, v2.7.0 (35) | `f527addb7a1b2eaf18ec0bcfadd46e9d65a7925340adeee19a7d681c0ba22757` |
 
@@ -660,14 +661,14 @@ The user chose `8bp_test.apk` = 56.36.1 (4097). The older APK is only reference.
 - Target: `com.miniclip.eightballpool` **56.36.1 (4097)**
 - Local repo: `/data/user/0/ai.antigem/files/home/projects/d0j-engine`
 - Branch: `build1/simple`
-- Code HEAD for the built APK: `441fc01`
-- Bench APK (V4): `/sdcard/Download/d0j-v4.apk` | TBD | TBD |
+- Code HEAD for the built APK: `d612eaa`
+- Bench APK (V4): `/sdcard/Download/d0j-v4.apk` | `1520829e11e53503c2c64da14eb21b5c77761bdf0dd8a003bed45b3c053c2464` |
 - Bench APK (V3): `e55a4ee8c9ee6754efa1c12e8cc3f4bfa0ddcc0f9b09540f59a0b3d779fb6720`
-- CI APK (v4.1.0-<run>): TBD | TBD |
+- CI APK (v4.1.0-68): `8911dca5d313c87664917ae16fb0e22eff25c5ace1708d0a49b35f71786439b1` |
 - CI APK (v3.1.0-67): `9c65d7d6fc0b007a172c2d3c821ddf0e1d608e1f02b8a0d22090a314f2ca5f80`
 - CI APK (v2.1.0-66): `a6bf74bed8896af30a72dd93c5f0f40a395f98b796a8b7d0abb97c02a1c36920`
 - Old v2.7.0 CI APK (v2.1.0-63): `f527addb7a1b2eaf18ec0bcfadd46e9d65a7925340adeee19a7d681c0ba22757`
-- Tests: **124 pass, 0 fail**
+- Tests: **127 pass, 0 fail**
 - In-game: **not verified**
 
 ---
