@@ -1,6 +1,6 @@
-// Human-facing build label. Version naming stays plain: V1, V2, ...
+// Human-facing build label. Version naming stays plain: V1, V2, V3, ...
 // package.json / build.gradle keep the machine version that matches this label.
-export const BUILD_LABEL = 'V2'
+export const BUILD_LABEL = 'V3'
 
 export const TARGET_BUILD = '56.36.1'
 

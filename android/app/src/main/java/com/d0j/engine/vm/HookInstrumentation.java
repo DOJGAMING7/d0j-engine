@@ -63,7 +63,11 @@ public final class HookInstrumentation extends Instrumentation {
                             // The context swap must wait until after Activity.attach();
                             // doing it here makes attachBaseContext() throw. The theme,
                             // however, must be set BEFORE attach() on Android 17+.
+                            VMHosting.markStage(core.context(), "SUBSTITUTE_CLASS_LOAD_START:" + target);
                             Activity created = (Activity) super.newActivity(loader, target, intent);
+                            // Survives if the class and its static initializers were
+                            // constructed; a native abort in <clinit> never gets here.
+                            VMHosting.markStage(core.context(), "SUBSTITUTE_CLASS_LOADED:" + target);
                             VMGameHost.applyThemeBeforeAttach(
                                     created, pkg, target, core.context());
                             return created;
@@ -101,6 +105,9 @@ public final class HookInstrumentation extends Instrumentation {
         }
         boolean created = false;
         try {
+            // Written before the guest onCreate so a native abort inside it is
+            // distinguishable from a failure before the Activity was created.
+            if (gameHost) VMHosting.markStage(report, "GAME_ONCREATE_START");
             super.callActivityOnCreate(activity, icicle);
             created = true;
             if (gameHost) VMHosting.markStage(report, "GAME_ONCREATE_OK");

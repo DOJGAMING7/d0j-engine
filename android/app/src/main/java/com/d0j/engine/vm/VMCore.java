@@ -231,7 +231,8 @@ public final class VMCore {
     }
 
     /** Builds the game classloader inside a hosted child process without starting an Activity. */
-    public boolean prepare(String packageName) throws VMException {
+    public boolean prepare(String packageName) {
+        VMHosting.markStage(app, "PREPARE_START:" + packageName);
         if (VMHosting.isDisabled(app)) {
             VMHosting.markStage(app, "PREPARE_SKIPPED_DISABLED");
             return false;
@@ -241,6 +242,7 @@ public final class VMCore {
             VMHosting.markStage(app, "PREPARE_NO_ENTRY:" + packageName);
             return false;
         }
+        VMHosting.markStage(app, "PREPARE_ENTRY:" + entry.packageName);
         File outDex = new File(dexDir, safe(packageName));
         File outLibs = new File(libsDir, safe(packageName));
         mkdir(outDex);
@@ -252,21 +254,49 @@ public final class VMCore {
             sources.add(entry.apkPath);
             sources.addAll(entry.splitApkPaths);
             apkPaths = sources.toArray(new String[0]);
-            VMNativeLibs.extract(apkPaths, outLibs);
-        } catch (Exception e) {
-            throw new VMException("LIB_EXTRACT_FAILED", String.valueOf(e.getMessage()));
+            int extracted = VMNativeLibs.extract(apkPaths, outLibs);
+            VMHosting.markStage(app, "PREPARE_EXTRACT_DONE:" + extracted);
+        } catch (Throwable e) {
+            // Throwable, not Exception: an OutOfMemoryError while unpacking a
+            // 165 MB APK must be recorded instead of escaping the host.
+            VMHosting.markStage(app, "PREPARE_EXTRACT_FAIL:" + describe(e));
+            VMHosting.markError(app, "PREPARE_EXTRACT_FAIL\n" + stack(e));
+            return false;
         }
-        // Preload only real ELF libraries. Packed games ship encrypted payloads
-        // that the guest's own loader decrypts; handing those to the dynamic
-        // linker fails and hides the real stage.
-        VMHosting.markStage(app, VMNativeLibs.preload(outLibs).stage());
+        // Never System.load() the guest libraries from the host. The packer
+        // (libloader.so) expects to be loaded by the game's own Application and
+        // aborts the process natively when it is not, which skips every Java
+        // catch and leaves no stack. The extracted directory is still passed as
+        // the classloader's librarySearchPath, so the guest loads its own .so
+        // files in its own order. The marker stays so a surviving log proves
+        // this step was reached before the classloader was built.
+        VMHosting.markStage(app, "PREPARE_PRELOAD_SKIPPED_GUEST_OWNS_LIBS");
         ClassLoader loader = new VMGuestClassLoader(
                 entry.apkClassPath(), outDex.getAbsolutePath(), outLibs.getAbsolutePath(), app.getClassLoader());
         loaders.put(packageName, loader);
         VMHosting.markStage(app, "CLASSLOADER_GUEST_FIRST");
         // Build game Resources and Application before any Activity is
         // substituted. Failures are recorded as a stage, never as a live host.
-        return VMGameHost.prepare(app, entry, apkPaths, loader) != null;
+        try {
+            return VMGameHost.prepare(app, entry, apkPaths, loader) != null;
+        } catch (Throwable e) {
+            VMHosting.markStage(app, "PREPARE_HOST_FAIL:" + describe(e));
+            VMHosting.markError(app, "PREPARE_HOST_FAIL\n" + stack(e));
+            return false;
+        }
+    }
+
+    private static String describe(Throwable e) {
+        String message = String.valueOf(e.getMessage());
+        return e.getClass().getSimpleName() + (message.isEmpty() ? "" : ":" + message);
+    }
+
+    private static String stack(Throwable e) {
+        java.io.StringWriter writer = new java.io.StringWriter();
+        java.io.PrintWriter out = new java.io.PrintWriter(writer);
+        e.printStackTrace(out);
+        out.flush();
+        return writer.toString();
     }
 
     public JSONObject launch(String packageName, String activityName) throws VMException {

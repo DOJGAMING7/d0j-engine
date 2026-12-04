@@ -150,11 +150,11 @@ test('D0JNative is registered before the Capacitor bridge is created', () => {
   assert.ok(plugin.includes('if (options == null) options = call.getData();'))
 })
 
-test('release version is bumped to V2 (2.0.0-v2)', () => {
+test('release version is bumped to V3 (3.0.0-v3)', () => {
   const pkg = JSON.parse(read('package.json'))
-  assert.equal(pkg.version, '2.0.0-v2')
+  assert.equal(pkg.version, '3.0.0-v3')
 
   const gradle = read('android/app/build.gradle')
-  assert.ok(gradle.includes('versionCode 37'))
-  assert.ok(gradle.includes('versionName "2.0.0-v2"'))
+  assert.ok(gradle.includes('versionCode 38'))
+  assert.ok(gradle.includes('versionName "3.0.0-v3"'))
 })

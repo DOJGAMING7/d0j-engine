@@ -41,18 +41,18 @@ jobs:
       - name: Rename APK
         run: |
           mkdir -p out
-          cp android/app/build/outputs/apk/debug/app-debug.apk out/D0J-ENGINE-V2.apk
-          sha256sum out/D0J-ENGINE-V2.apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk out/D0J-ENGINE-V3.apk
+          sha256sum out/D0J-ENGINE-V3.apk
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: D0J-ENGINE-V2
-          path: out/D0J-ENGINE-V2.apk
+          name: D0J-ENGINE-V3
+          path: out/D0J-ENGINE-V3.apk
       - name: Attach to GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v2.1.0-${{ github.run_number }}
-          name: D0J EnGine v2.1.0-${{ github.run_number }}
-          files: out/D0J-ENGINE-V2.apk
+          tag_name: v3.1.0-${{ github.run_number }}
+          name: D0J EnGine v3.1.0-${{ github.run_number }}
+          files: out/D0J-ENGINE-V3.apk
           generate_release_notes: true
           prerelease: true

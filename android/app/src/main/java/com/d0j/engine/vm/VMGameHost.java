@@ -66,6 +66,10 @@ public final class VMGameHost {
     public static Prepared prepare(Context host, VMRegisteredApp entry, String[] apkPaths, ClassLoader loader) {
         String packageName = entry == null ? "" : entry.packageName;
         StringBuilder stages = new StringBuilder("HOST_PREPARE_START");
+        // Flush a marker before any guest class is touched: building the
+        // Application runs the game's static initializers, which can abort
+        // natively. A stage file written only at the end would lose that step.
+        VMHosting.markStage(host, "HOST_PREPARE_START:" + packageName);
         try {
             // A standalone APK has no PackageManager record. Build the identity
             // from the archive entry instead of getApplicationInfo(pkg), which
@@ -102,7 +106,9 @@ public final class VMGameHost {
                     gameContext == null ? host : gameContext,
                     host.getPackageName(), packageName, info, loader, resources,
                     entry == null ? null : entry.dataDir);
+            VMHosting.markStage(host, "HOST_APPLICATION_BUILD_START");
             Application application = buildApplication(info, loader, context, stages);
+            VMHosting.markStage(host, "HOST_APPLICATION_BUILD_DONE");
             context.application = application;
             Prepared prepared = new Prepared(packageName, host.getPackageName(), resources,
                     application, context, info, loader,

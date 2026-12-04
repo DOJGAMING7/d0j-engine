@@ -103,8 +103,12 @@ public class VMProxyActivity extends Activity {
             try {
                 // The hook must be installed in this process too: the game
                 // Activity is created here, not in the client's main process.
+                VMHosting.markStage(this, "PROXY_ATTACH_START");
                 VMHookInstaller.attach(this);
+                VMHosting.markStage(this, "PROXY_ATTACH_DONE");
+                VMHosting.markStage(this, "PROXY_PREPARE_START");
                 boolean prepared = VMCore.get(this).prepare(pkg);
+                VMHosting.markStage(this, "PROXY_PREPARE_DONE:" + prepared);
                 if (!prepared) {
                     detail = "Host prepare failed · " + pkg
                             + "\nReason: " + (VMHosting.reason(this).isEmpty() ? "see stage" : VMHosting.reason(this))
